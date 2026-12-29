@@ -4982,8 +4982,9 @@ function __partnerStep(dt) {
   }
   __A.hugX = undefined;
   __heart.visible = false;
-  let rx = Math.cos(eQ), rz = -Math.sin(eQ); // 用户视角的屏幕右方向
   let mainIsMale = aA.kind !== 'f';
+  let sS = mainIsMale ? 1 : -1; // 女生相对男生的方位：+1 右 / -1 左
+  let rx = Math.cos(eQ) * sS, rz = -Math.sin(eQ) * sS;
   let gap = __A.forceGap || (__A.coupleStyle === 'arm' ? 0.46 : 0.50);
   __A._curGap = gap;
   let boy, girl, bx, bz, gx, gz;
@@ -5009,13 +5010,14 @@ function __partnerStep(dt) {
   __drawFakeArm(f2, [0,0,0],[0,0,0],[0,0,0], 0.1, false);
   __drawFakeArm(f3, [0,0,0],[0,0,0],[0,0,0], 0.1, false);
   __setRealArmVisible(boy, 1, true);
+  __setRealArmVisible(boy, -1, true);
   __setRealArmVisible(girl, -1, true);
   __setRealArmVisible(girl, 1, true);
 
   boy.root.updateMatrixWorld(true);
   girl.root.updateMatrixWorld(true);
   const bP = boy.root.position, gP = girl.root.position;
-  const rX = Math.cos(eQ), rZ = -Math.sin(eQ);      // 屏幕右
+  const rX = Math.cos(eQ) * sS, rZ = -Math.sin(eQ) * sS;      // 屏幕右（随 sS 镜像）
   const bkx = Math.sin(eQ), bkz = Math.cos(eQ);     // 后方（背向镜头一侧）
 
   if (__A.coupleStyle === 'arm') {
@@ -5025,20 +5027,20 @@ function __partnerStep(dt) {
     girl.body.rotation.z = 0.12;
     girl.body.rotation.x = 0;
     // 男生右前臂上取两个点作为女生手落点
-    let fg = __armGroup(boy, 1)[1];
+    let fg = __armGroup(boy, sS)[1];
     let t1 = eB(0, -0.13, 0).applyMatrix4(fg.matrixWorld);
     let t2 = eB(0, -0.26, 0).applyMatrix4(fg.matrixWorld);
     const gY = yB(gP.x, gP.z);
     // 左肩（靠男生侧）→ 肘（女生左外侧偏前）→ 手（男前臂上段外侧）
-    const SL = __shoulderW(girl, -1);
-    const SR = __shoulderW(girl, 1);
+    const SL = __shoulderW(girl, -sS);
+    const SR = __shoulderW(girl, sS);
     // 手搭在男生右前臂的「外侧/后侧」（从镜头一侧能看到）
     const E1 = [gP.x - rX * 0.26 + bkx * 0.06, gY + 0.9, gP.z - rZ * 0.26 + bkz * 0.06];
     const H1 = [t1.x + rX * 0.07 + bkx * 0.10, t1.y + 0.01, t1.z + rZ * 0.07 + bkz * 0.10];
     const E2 = [gP.x - rX * 0.12 + bkx * 0.26, gY + 0.98, gP.z - rZ * 0.12 + bkz * 0.26];
     const H2 = [t2.x + rX * 0.08 + bkx * 0.11, t2.y, t2.z + rZ * 0.08 + bkz * 0.11];
-    __setRealArmVisible(girl, -1, false);
-    __setRealArmVisible(girl, 1, false);
+    __setRealArmVisible(girl, -sS, false);
+    __setRealArmVisible(girl, sS, false);
     const w = 0.112;
     __drawFakeArm(f2, SL, E1, H1, w, true);
     __drawFakeArm(f3, SR, E2, H2, w, true);
@@ -5050,13 +5052,13 @@ function __partnerStep(dt) {
     boy.root.updateMatrixWorld(true);
     girl.body.rotation.z = 0.02;
     girl.body.rotation.x = 0;
-    const SR = __shoulderW(boy, 1);
+    const SR = __shoulderW(boy, sS);
     const gY = yB(gP.x, gP.z);
     // 肘在两人之间偏后外侧（比手略高，形成弯曲环抱），手绕到女生腰后侧
     const E = [bP.x + rX * (gap * 0.40) + bkx * 0.22, gY + 1.12, bP.z + rZ * (gap * 0.40) + bkz * 0.22];
     const H = [gP.x - rX * 0.05 + bkx * 0.185, gY + 0.92, gP.z - rZ * 0.05 + bkz * 0.185];  // 女生后腰（手臂从她背后绕过去）
-    __setRealArmVisible(boy, 1, false);
-    __setRealArmVisible(girl, -1, false);
+    __setRealArmVisible(boy, sS, false);
+    __setRealArmVisible(girl, -sS, false);
     const w = 0.125;
     __drawFakeArm(f1, SR, E, H, w, true);
   }
