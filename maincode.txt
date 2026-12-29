@@ -5057,6 +5057,163 @@ function __syncGenderActor() {
 }
 function __policeGirl() { if (__girl && __girl.bag) __girl.bag.visible = false; }
 var __initViewDone = false;
+
+/* ================= 官方地图版校园（v3 重排） ================= */
+var __OW = { on: false, bx: 5000, bz: 5000, built: false, rects: [], prevX: 0, prevZ: 0 };
+function __owXY(px, py) { return [__OW.bx + (px - 60) * 5.0, __OW.bz + (py - 56) * 3.84]; }
+var __OW_B = [
+  ['图书馆', 60, 56, 78, 52, 30, '#ece4d2'],
+  ['体育馆', 69, 82, 50, 30, 20, '#dfe6ea'],
+  ['文山楼', 49, 69, 50, 18, 17, '#e6d8bd'],
+  ['问道楼', 66, 69, 50, 18, 17, '#e6d8bd'],
+  ['二实楼', 62, 80, 34, 14, 13, '#e6d8bd'],
+  ['三实楼', 71, 79, 34, 14, 13, '#e6d8bd'],
+  ['笃实楼', 80, 61, 36, 16, 15, '#e6d8bd'],
+  ['力行楼', 83, 64, 36, 15, 15, '#e6d8bd'],
+  ['智汇楼', 56, 40, 28, 14, 14, '#e6d8bd'],
+  ['明理楼', 70, 42, 28, 14, 14, '#e6d8bd'],
+  ['铭德楼', 56, 47, 28, 12, 14, '#e6d8bd'],
+  ['艺术中心', 47, 35, 28, 18, 11, '#e8d9c0'],
+  ['国际交流中心', 56, 28, 24, 12, 13, '#e8dcc8'],
+  ['天海楼', 55, 31, 22, 10, 13, '#e6d8bd'],
+  ['菜鸟驿站', 66, 30, 14, 9, 5, '#e0d7c5'],
+  ['校医院', 83, 33, 26, 14, 11, '#e8e2d4'],
+  ['桐华堂', 41, 50, 30, 16, 12, '#e5cfae'],
+  ['思源阁', 73, 55, 22, 12, 11, '#e5cfae'],
+  ['匠心楼', 32, 77, 22, 14, 14, '#dcd2e2'],
+  ['鹏程楼', 31, 82, 22, 14, 14, '#dcd2e2'],
+  ['日新楼', 43, 79, 22, 14, 14, '#dcd2e2'],
+  ['思源会议中心', 36, 82, 24, 14, 12, '#d8d0da'],
+  ['赣南实验室', 35, 85, 26, 14, 11, '#ddd3d0'],
+  ['18栋', 74, 34, 22, 10, 18, '#f0cfd4'], ['17栋', 83, 33, 22, 10, 18, '#f0cfd4'],
+  ['16栋', 74, 40, 22, 10, 18, '#f0cfd4'], ['15栋', 82, 39, 22, 10, 18, '#f0cfd4'],
+  ['14栋', 73, 46, 22, 10, 18, '#f0cfd4'], ['13栋', 81, 45, 22, 10, 18, '#f0cfd4'],
+  ['12栋', 72, 51, 22, 10, 18, '#f0cfd4'], ['11栋', 80, 50, 22, 10, 18, '#f0cfd4'],
+  ['10栋', 81, 55, 22, 10, 18, '#f0cfd4'],
+  ['2栋', 45, 61, 16, 9, 16, '#f0cfd4'], ['3栋', 39, 62, 16, 9, 16, '#f0cfd4'],
+  ['4栋', 33, 63, 16, 9, 16, '#f0cfd4'], ['5栋', 45, 69, 16, 9, 16, '#f0cfd4'],
+  ['6栋', 39, 70, 16, 9, 16, '#f0cfd4'], ['7栋', 33, 71, 16, 9, 16, '#f0cfd4']
+];
+var __OW_FLATS = [
+  ['标准田径场', 84, 81, 52, 30, '#c96648', '#4d8b4b'],
+  ['网球场', 77, 75, 20, 14, '#3f7f6b'],
+  ['篮球场', 82, 68, 20, 12, '#b8663c'],
+  ['排球场', 76, 78, 14, 10, '#3f7f8b'],
+  ['西区篮球场', 34, 65, 16, 10, '#b8663c'],
+  ['风雨操场', 78, 72, 20, 12, '#8c9aa6']
+];
+var __OW_GATES = [['北校门', 62, 19], ['南一门', 60, 88], ['东一门', 91, 59], ['东二门', 92, 34], ['南二门', 42, 88]];
+function __owBlocked(x, z) {
+  for (var r of __OW.rects) if (x > r[0] - 0.5 && x < r[1] + 0.5 && z > r[2] - 0.5 && z < r[3] + 0.5) return true;
+  return false;
+}
+function __owLabel(g, text, w, h, x, y, z, color) {
+  try { let lb = HE(g, text, w, h, x, y, z, color || '#2a2a2a', '', 0, 'Microsoft YaHei'); if (lb && lb.material) lb.material.fog = false; } catch (e) {}
+}
+function __owGround() {
+  if (!window.__OFFICIAL_MAP) { setTimeout(__owGround, 400); return; }
+  try {
+    if (!window.__owBase) {
+      window.__owBase = 1;
+      var base = new nQ(new aC(1600, 0.02, 1600), new mQ({ color: 0x8fae72 }));
+      base.position.set(__OW.bx, 0.005, __OW.bz); XQ.add(base);
+    }
+    var im = new Image();
+    window.__owTex = 'loading';
+    im.onload = function () {
+      try {
+        var cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+        cv.getContext('2d').drawImage(im, 0, 0);
+        var tex = JE(cv);
+        var gm = new nQ(new aC(500, 0.02, 384), new mQ({ map: tex }));
+        gm.position.set(__OW.bx - 50, 0.03, __OW.bz - 23.04);
+        gm.receiveShadow = true;
+        XQ.add(gm);
+        window.__owTex = 'ok ' + im.width + 'x' + im.height + ' ' + (gm.material.map ? 'hasmap' : 'nomap');
+      } catch (e) { __A._owErr = String(e); window.__owTex = 'err ' + String(e); }
+    };
+    im.onerror = function () { window.__owTex = 'imgerr'; };
+    im.src = window.__OFFICIAL_MAP;
+  } catch (e) { __A._owErr = String(e); }
+}
+var __owWinTex = null;
+function __owFacade() {
+  if (__owWinTex) return __owWinTex;
+  try {
+    var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+    var c = cv.getContext('2d');
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, 128, 128);
+    c.fillStyle = '#5b6b7a';
+    for (var r = 0; r < 8; r++) c.fillRect(6, r * 16 + 4, 116, 8);
+    var t = JE(cv);
+    t.wrapS = t.wrapT = 1000;
+    __owWinTex = t;
+  } catch (e) {}
+  return __owWinTex;
+}
+function __owApply() {
+  if (__OW.built) return;
+  __OW.built = true;
+  __OW.on = true;
+  __owGround();
+  // 楼群
+  try {
+    for (let [name, px, py, w, d, h, col] of __OW_B) {
+      let [wx, wz] = __owXY(px, py);
+      let g = CB(XQ, wx, 0, wz);
+      let mat = new mQ({ color: col });
+      let wt = __owFacade();
+      if (wt) { mat.map = wt; mat.map = wt; }
+      let body = new nQ(new aC(w, h, d), mat);
+      body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
+      let roof = new nQ(new aC(w + 0.8, 0.5, d + 0.8), new mQ({ color: 0x8b8f96 }));
+      roof.position.y = h + 0.25; g.add(roof);
+      __owLabel(g, name, Math.min(w * 0.6, 12), Math.min(Math.max(h * 0.22, 1.6), 3.2), 0, Math.min(h * 0.72, h - 1.2), d / 2 + 0.25);
+      __OW.rects.push([wx - w / 2, wx + w / 2, wz - d / 2, wz + d / 2]);
+      dk.push({ x: wx, z: wz, w: w, d: d, a: 0, cs: 1, sn: 0, name: name, ht: h });
+    }
+  } catch (e) { __A._owErr = String(e); }
+  // 场地（平铺色块）
+  try {
+    for (let f of __OW_FLATS) {
+      let [wx, wz] = __owXY(f[1], f[2]);
+      let g = CB(XQ, wx, 0, wz);
+      let b = new nQ(new aC(f[3], 0.06, f[4]), new mQ({ color: f[5] }));
+      b.position.y = 0.07; b.receiveShadow = true; g.add(b);
+      if (f[6]) { let c = new nQ(new aC(f[3] * 0.76, 0.05, f[4] * 0.66), new mQ({ color: f[6] })); c.position.y = 0.1; g.add(c); }
+      __owLabel(g, f[0], Math.min(f[3] * 0.7, 12), 1.8, 0, 1.6, f[4] / 2 + 0.3);
+      __OW.rects.push([wx - f[3] / 2, wx + f[3] / 2, wz - f[4] / 2, wz + f[4] / 2]);
+    }
+  } catch (e) { __A._owErr = String(e); }
+  // 校门
+  try {
+    for (let [nm, px, py] of __OW_GATES) {
+      let [wx, wz] = __owXY(px, py);
+      let g = CB(XQ, wx, 0, wz);
+      for (let s of [-1, 1]) { let p = new nQ(new aC(0.8, 4.2, 0.8), new mQ({ color: 0xbfc5cb })); p.position.set(s * 2.6, 2.1, 0); g.add(p); }
+      __owLabel(g, nm, 6, 1.6, 0, 5.0, 0, '#8a1f1f');
+    }
+  } catch (e) { __A._owErr = String(e); }
+  // 碰撞函数接管：新区用自建矩形碰撞，旧区走原逻辑
+  try {
+    if (!window.__owZE) {
+      window.__owZE = true;
+      var __oldZE = ZE;
+      ZE = function (B, A, Q) {
+        if (__OW.built && B > __OW.bx - 420 && B < __OW.bx + 420 && A > __OW.bz - 320 && A < __OW.bz + 320) return !__owBlocked(B, A);
+        return __oldZE(B, A, Q);
+      };
+    }
+  } catch (e) { __A._owErr = 'ZE:' + String(e); }
+  // 传送：南一门内，面向北（图书馆方向）
+  try {
+    lA = __OW.bx; HA = __OW.bz + 71; eQ = 0; kB = 0; AB = 0.12;
+    __OW.prevX = lA; __OW.prevZ = HA;
+    try { U0(lA, HA, eQ, 0, 0, EU, kB); } catch (e) {}
+    try { if (aA && aA.root) aA.root.position.set(lA, 0, HA); } catch (e) {}
+  } catch (e) { __A._owErr = String(e); }
+}
+
 function __preRender() {
   if (__A.run) AQ.ShiftLeft = true; else if (__A._runWas) { AQ.ShiftLeft = false; __A._runWas = false; }
   if (__A.run) __A._runWas = true;
@@ -5065,6 +5222,8 @@ function __preRender() {
     try { if (cA === 0) fB(qA, 1, true); } catch (e) {}
     try { if (__A.h === 12) __setTime(10); } catch (e) {}
   }
+  if (!window.__owDone) { window.__owDone = true; __owApply(); }
+  if (__OW.built) { if (__owBlocked(lA, HA)) { lA = __OW.prevX; HA = __OW.prevZ; } else { __OW.prevX = lA; __OW.prevZ = HA; } }
   __syncGenderActor();
   __policeGirl();
   if (window.__cdSanitize) { try { window.__cdSanitize(); } catch (e) {} }
@@ -5558,6 +5717,18 @@ window.__C.api = {
   clearCam: () => { __A.camO = null; },
   setRun: (v) => { __A.run = !!v; if (!v) { AQ.ShiftLeft = false; __A._runWas = false; } },
   getRun: () => !!__A.run,
+  sceneStats: () => {
+    const cats = {}; const groups = [];
+    for (let c of XQ.children) {
+      let t = c.type;
+      cats[t] = (cats[t] || 0) + 1;
+      if (c.type === 'Group' && groups.length < 60) {
+        let meshN = 0; c.traverse(o => { if (o.isMesh) meshN++; });
+        groups.push([c.children.length, meshN, +c.position.x.toFixed(1), +c.position.y.toFixed(1), +c.position.z.toFixed(1), c.name || '']);
+      }
+    }
+    return { total: XQ.children.length, cats, groups: groups.slice(0, 40), dkLen: dk.length, dkSample: dk.slice(0, 12).map(b => [b.name, +b.x.toFixed(1), +b.z.toFixed(1), +b.w.toFixed(1), +b.d.toFixed(1), +(b.ht || 0)]) };
+  },
   umbMore: () => { if (!__girl._umb) return null; const kids = __girl._umb.children; const p = kids[1] ? kids[1].getWorldPosition(eB()) : null; return { kidVis: kids.map(x => x.visible ? 1 : 0), kidY: kids.map(x => +x.position.y.toFixed(2)), canW: p ? [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)] : null, gp: __girl.root.position.toArray().map(v => +v.toFixed(1)), us: +__girl._umb.scale.x.toFixed(2) }; },
   umbInfo: () => ({ girlHas: !!__girl._umb, girlVis: __girl._umb ? __girl._umb.visible : null, girlY: __girl._umb ? +__girl._umb.position.y.toFixed(2) : null, boyHas: !!__boy._umb, aAisGirl: aA === __girl, gv: __girl.root.visible }),
   toggleBike: () => { try { di(); } catch (e) { return 'err:' + e.message; } return !!SB; },
