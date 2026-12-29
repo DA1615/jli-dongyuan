@@ -5348,6 +5348,55 @@ function __bikeStep() {
     }
   } catch (e) { __A._bikeErr = String(e); }
 }
+function __roadFix() {
+  if (window.__roadDone) return; window.__roadDone = true;
+  try {
+    const y0 = yB(0, 84), cx = 0, cz = 84, rx = 90, ry = 52, RD = 9.5;
+    const mA = __im(0x6f777f), mE = __im(0xe9ecea), mY = __im(0xffd24a), mC = __im(0x565d66);
+    const add = (w, h, d, x, y, z, ang, mat) => {
+      let m = new nQ(new aC(w, h, d), mat);
+      m.position.set(x, y, z); m.rotation.y = ang || 0; XQ.add(m); return m;
+    };
+    // 四条放射路（y 略低于环路，交叉口由环路统一盖住，不产生双色叠压）
+    let arms = [
+      { x: 0, z1: -200, z2: cz - ry, along: 'z' },
+      { x: 0, z1: cz + ry, z2: cz + ry + 16, along: 'z' },
+      { z: 84, x1: -300, x2: cx - rx, along: 'x' },
+      { z: 84, x1: cx + rx, x2: 300, along: 'x' },
+    ];
+    for (let a of arms) {
+      if (a.along === 'z') {
+        let len = a.z2 - a.z1, mz = (a.z1 + a.z2) / 2;
+        add(RD + 1.0, 0.05, len, a.x, y0 + 0.10, mz, 0, mC);
+        add(RD, 0.05, len, a.x, y0 + 0.11, mz, 0, mA);
+        for (let s of [-1, 1]) add(0.36, 0.07, len, a.x + s * (RD / 2 - 0.35), y0 + 0.15, mz, 0, mE);
+        for (let z = a.z1 + 2; z < a.z2 - 2; z += 5) add(0.45, 0.08, 3.2, a.x, y0 + 0.15, z, 0, mY);
+      } else {
+        let len = a.x2 - a.x1, mx = (a.x1 + a.x2) / 2;
+        add(len, 0.05, RD + 1.0, mx, y0 + 0.10, a.z, 0, mC);
+        add(len, 0.05, RD, mx, y0 + 0.11, a.z, 0, mA);
+        for (let s of [-1, 1]) add(len, 0.06, 0.22, mx, y0 + 0.15, a.z + s * (RD / 2 - 0.35), 0, mE);
+        for (let x = a.x1 + 2; x < a.x2 - 2; x += 5) add(2.6, 0.06, 0.16, x, y0 + 0.15, a.z, 0, mY);
+      }
+    }
+    // 图书馆外圈闭合环形马路（96 段相接成椭圆）
+    const N = 96;
+    for (let i = 0; i < N; i++) {
+      let t = i / N * Math.PI * 2, t2 = (i + 1) / N * Math.PI * 2;
+      let x1 = cx + rx * Math.cos(t), z1 = cz + ry * Math.sin(t);
+      let x2 = cx + rx * Math.cos(t2), z2 = cz + ry * Math.sin(t2);
+      let mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+      let ang = Math.atan2(x2 - x1, z2 - z1), len = Math.hypot(x2 - x1, z2 - z1) * 1.15;
+      add(RD + 1.0, 0.05, len, mx, y0 + 0.12, mz, ang, mC);
+      add(RD, 0.05, len, mx, y0 + 0.13, mz, ang, mA);
+      let nr = Math.hypot(mx - cx, mz - cz) || 1, ux = (mx - cx) / nr, uz = (mz - cz) / nr;
+      for (let s of [-1, 1]) add(0.36, 0.07, len, mx + ux * s * (RD / 2 - 0.35), y0 + 0.16, mz + uz * s * (RD / 2 - 0.35), ang, mE);
+      if (Math.sin(t) > 0.25) { for (let sd of [-1, 1]) add(0.32, 0.95, len, mx + ux * sd * (RD / 2 + 0.15), y0 + 0.56, mz + uz * sd * (RD / 2 + 0.15), ang, mE); }
+      if (i % 2 === 0) add(0.45, 0.08, 3.2, mx, y0 + 0.16, mz, ang, mY);
+    }
+    __A._roadErr = null;
+  } catch (e) { __A._roadErr = String(e); }
+}
 function __preRender() {
   if (SB && __A.run) __A.run = false;   // 骑车时不能跑步；跑步只由「跑步」按钮决定
   if (!__initViewDone) {
@@ -5358,6 +5407,7 @@ function __preRender() {
     try { __buildHalls(); } catch (e) {}
     try { __courtFix(); } catch (e) {}
     try { __crossFix(); } catch (e) {}
+    try { __roadFix(); } catch (e) {}
   }
   __syncGenderActor();
   __policeGirl();
