@@ -474,7 +474,7 @@
     if (cm) cm.textContent = window.__cdLandCompact ? '👦 男1.85m' : '👦 男生 1.85m';
     if (cf) cf.textContent = window.__cdLandCompact ? '👧 女1.65m' : '👧 女生 1.65m';
     const rb = $('cd-run'), bb = $('cd-bike');
-    if (rb && api.getRun) { const on = api.getRun(); rb.classList.toggle('cd-on', on); rb.textContent = window.__cdLandCompact ? '跑' : (on ? '🏃 跑步中' : '🏃 跑步'); }
+    if (rb && api.getRun) { const on = api.getRun(); rb.classList.toggle('cd-on', on); rb.textContent = window.__cdLandCompact ? (on ? '⚡跑' : '跑') : (on ? '🏃 跑步中' : '🏃 跑步'); }
     if (bb && api.isBike) { const on = api.isBike(); bb.classList.toggle('cd-on', on); bb.textContent = window.__cdLandCompact ? (on ? '下车' : '车') : (on ? '🚴 下车' : '🚴 骑单车'); }
     const st = C.state();
     const hidden = st.cQ;
