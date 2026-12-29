@@ -4300,6 +4300,7 @@ __applyTime = function () {
       let z = 0.5 * Math.sin(Math.PI * t) - 0.22 * t;          // 中午偏南(+z)，晚霞西偏北(-z)
       let y = 0.18 + 1.15 * Math.sin(Math.PI * t);
       LE.material.uniforms.sun.value.set(x, y, z).normalize();
+      qj = 0;   // 强制 Gl() 下次重算阴影方向（否则影子方向不跟时间走）
     }
   } catch (e) {}
 };
@@ -4610,6 +4611,21 @@ function __styleBoy() {
   for (let L of b.legs) { paintBlack(L[0]); paintBlack(L[1]); paintBlack(L[2]); }
 }
 __styleBoy();
+
+/* 男生发型：微分碎盖 */
+function __boyHair() {
+  if (window.__bhDone) return; window.__bhDone = true;
+  try {
+    const b = __boy, C = '#0c0b0d';
+    __bx(b.head, C, 0, .212, .015, .35, .20, .345);      // 顶部蓬松盖
+    __bx(b.head, C, -.072, .252, -.155, .155, .082, .05); // 刘海左片
+    __bx(b.head, C, .072, .252, -.155, .155, .082, .05);  // 刘海右片（中间留缝＝微分）
+    __bx(b.head, C, 0, .296, -.055, .16, .05, .19);       // 分缝上方补盖
+    __bx(b.head, C, -.172, .16, .03, .05, .16, .22);      // 短鬓角左
+    __bx(b.head, C, .172, .16, .03, .05, .16, .22);       // 短鬓角右
+  } catch (e) {}
+}
+__boyHair();
 
 __applyBody(__girl, 'f');
 
@@ -5573,6 +5589,11 @@ window.__C.api = {
   },
   clearCam: () => { __A.camO = null; },
   setRun: (v) => { if (v && SB) { try { Cw('骑车时不能跑步，先下车'); } catch (e) {} __A.run = false; AQ.ShiftLeft = false; __A._runWas = false; return; } __A.run = !!v; if (!v) { AQ.ShiftLeft = false; __A._runWas = false; } },
+  bigMeshes: () => {
+    const out = [];
+    XQ.traverse(o => { if (!o.isMesh || !o.geometry) return; let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); let bb = g.boundingBox; let sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z; let n = g.attributes.position ? g.attributes.position.count : 0; if (sx > 90 || sz > 90) out.push({ n: n, sx: Math.round(sx), sz: Math.round(sz), y0: +bb.min.y.toFixed(1), y1: +bb.max.y.toFixed(1), px: Math.round(o.position.x), pz: Math.round(o.position.z) }); });
+    return out;
+  },
   miniInfo: () => ({ x: lA, z: HA, e: eQ, b: dk.map(v => [Math.round(v.x), Math.round(v.z), Math.round(v.w), Math.round(v.d), v.name || '']) }),
   pairInfo: () => { const P = __couplePartner(); return { eQ: +eQ.toFixed(2), ax: +lA.toFixed(1), az: +HA.toFixed(1), aPos: aA.root.position.toArray().map(v => +v.toFixed(1)), p: (P && P !== aA) ? P.root.position.toArray().map(v => +v.toFixed(1)) : null, mainMale: aA.kind !== 'f' }; },
   getRun: () => !!__A.run,
