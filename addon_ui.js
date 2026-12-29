@@ -146,6 +146,7 @@
         <button class="cd-btn" id="cd-hug">🤗 拥抱</button>
       </div>
       <span class="cd-lab" style="margin-left:4px">出行</span>
+      <button class="cd-btn" id="cd-overlook" title="漫游时从空中俯瞰跟随">🛰 俯瞰</button>
       <button class="cd-btn" id="cd-run" title="切换走路 / 跑步（手机也能跑）">🏃 跑步</button>
       <button class="cd-btn" id="cd-bike" title="骑校园共享单车（青桔）">🚴 骑单车</button>
       <button class="cd-btn" id="cd-rooms">🏢 进楼参观</button>
@@ -201,7 +202,7 @@
     root.classList.toggle('land-compact', land);
     document.body.classList.toggle('land-compact', land);
     window.__cdLandCompact = land;
-    const shorts = [['cd-waist', '搂腰', '🫂 搂腰散步'], ['cd-arm', '挽手', '💕 挽手散步'], ['cd-rooms', '进楼', '🏢 进楼参观'], ['cd-mapoff', '地图', '🗺 官方地图'], ['cd-run', '跑', '🏃 跑步'], ['cd-bike', '车', '🚴 骑单车']];
+    const shorts = [['cd-waist', '搂腰', '🫂 搂腰散步'], ['cd-arm', '挽手', '💕 挽手散步'], ['cd-rooms', '进楼', '🏢 进楼参观'], ['cd-mapoff', '地图', '🗺 官方地图'], ['cd-run', '跑', '🏃 跑步'], ['cd-overlook', '瞰', '🛰 俯瞰'], ['cd-bike', '车', '🚴 骑单车']];
     shorts.forEach(([id, sh, full]) => { const b = $(id); if (b) b.textContent = land ? sh : full; });
     const mm = findMiniMap();
     if (mm) mm.classList.toggle('land-map-shrink', land);
@@ -291,6 +292,13 @@
   });
 
   // —— 跑步 / 骑车 ——
+  $('cd-overlook').addEventListener('click', () => {
+    const st = api.overlookInfo ? api.overlookInfo() : {};
+    const on = !st.overlook;
+    const r = api.setOverlook(on);
+    showToast(on ? '🛰 俯瞰跟随：从空中看人物，WASD 照常移动，再点恢复平视' : '👣 已恢复平视跟随');
+    $('cd-overlook').classList.toggle('cd-on', on);
+  });
   $('cd-run').addEventListener('click', () => { api.setRun(!api.getRun()); showToast(api.getRun() ? '🏃 跑步模式：速度翻倍' : '🚶 走路模式'); });
   $('cd-bike').addEventListener('click', () => {
     const on = api.toggleBike();
