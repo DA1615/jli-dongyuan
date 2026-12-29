@@ -4971,7 +4971,7 @@ function __partnerStep(dt) {
     lA = __A.hugX; HA = __A.hugZ;
     let yaw = eQ + 2.05;
     let fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-    let d = __A.forceGap || 0.5;
+    let d = __A.forceGap || 0.78;   // 拥抱保持身体间距，避免躯干/头部穿模
     let px = lA, pz = HA, qx = px + fx * d, qz = pz + fz * d;
     aA.root.visible = true;
     U0(px, pz, eQ, 0, 0, EU, yaw);
@@ -5398,6 +5398,12 @@ function __roadFix() {
   } catch (e) { __A._roadErr = String(e); }
 }
 function __preRender() {
+  if (__A._lastCA === undefined) __A._lastCA = cA;
+  if (cA !== __A._lastCA) {
+    __A._lastCA = cA;
+    __A.camO = null; __A.overlook = false;
+    try { let b = document.getElementById('cd-overlook'); if (b) b.classList.remove('cd-on'); } catch (e) {}
+  }
   if (SB && __A.run) __A.run = false;   // 骑车时不能跑步；跑步只由「跑步」按钮决定
   if (!__initViewDone) {
     __initViewDone = true;
@@ -5929,7 +5935,7 @@ window.__C.api = {
   hallList: () => __halls.map(h => ({x0:h.x0,x1:h.x1,zB:h.zB,zF:h.zF})),
   hallInfo: () => ({ n: __halls.length, err: __A._hallErr || null }),
   ze: (x, z) => ZE(x, z),
-  uiMode: (n) => { try { Ki(n); } catch (e) { return String(e); } return cA; },
+  uiMode: (n) => { __A.camO = null; __A.overlook = false; try { Ki(n); } catch (e) { return String(e); } return cA; },
   miniInfo: () => ({ x: lA, z: HA, e: eQ, b: dk.map(v => [Math.round(v.x), Math.round(v.z), Math.round(v.w), Math.round(v.d), v.name || '']) }),
   pairInfo: () => { const P = __couplePartner(); return { eQ: +eQ.toFixed(2), ax: +lA.toFixed(1), az: +HA.toFixed(1), aPos: aA.root.position.toArray().map(v => +v.toFixed(1)), p: (P && P !== aA) ? P.root.position.toArray().map(v => +v.toFixed(1)) : null, mainMale: aA.kind !== 'f' }; },
   getRun: () => !!__A.run,
