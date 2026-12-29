@@ -5025,9 +5025,9 @@ function __partnerStep(dt) {
     girl.body.rotation.z = 0.12;
     girl.body.rotation.x = 0;
     // 男生右前臂上取两个点作为女生手落点
-    let fg = __armGroup(boy, sS)[1];
-    let t1 = eB(0, -0.13, 0).applyMatrix4(fg.matrixWorld);
-    let t2 = eB(0, -0.26, 0).applyMatrix4(fg.matrixWorld);
+    const __by = yB(bP.x, bP.z);
+    const t1 = { x: bP.x + rX * 0.30 + bkx * 0.04, y: __by + 0.96, z: bP.z + rZ * 0.30 + bkz * 0.04 };
+    const t2 = { x: bP.x + rX * 0.28 + bkx * 0.10, y: __by + 0.80, z: bP.z + rZ * 0.28 + bkz * 0.10 };
     const gY = yB(gP.x, gP.z);
     // 左肩（靠男生侧）→ 肘（女生左外侧偏前）→ 手（男前臂上段外侧）
     const SL = __shoulderW(girl, -sS);
@@ -5181,20 +5181,20 @@ function __drawOneBasket(c, wm, hm, s) {
   c.beginPath(); c.arc(wm / 2 * s, hm * s - 1.6 * s, 6.2 * s, Math.PI + 0.15, 2 * Math.PI - 0.15); c.stroke();
 }
 function __drawBasketballBlock(cv) {
-  // 篮球场区：46.2(x) × 31.44(z)，框内 2 片竖场（每片 15.72 × 23.1）
-  const mW = 46.2, mH = 31.44, s = cv.width / mW;
-  const c = cv.getContext('2d');
-  c.fillStyle = '#2f8f88'; c.fillRect(0, 0, cv.width, cv.height);
-  const cw = 15.72, ch = 23.1, ox = (mW - 2 * cw) / 2, oy = (mH - ch) / 2;
-  for (let i = 0; i < 2; i++) { c.save(); c.translate((ox + i * cw) * s, oy * s); __drawOneBasket(c, cw, ch, s); c.restore(); }
-}
-function __drawTennisBlock(cv) {
-  // 网球场区：69.32(x) × 31.44(z)，框内 4 片竖场（每片 15.72 × 23.1）
+  // 篮球场区：69.32(x) × 31.44(z)，框内 4 片竖场（每片 15.72 × 23.1）
   const mW = 69.32, mH = 31.44, s = cv.width / mW;
   const c = cv.getContext('2d');
-  c.fillStyle = '#2f7d55'; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = '#2f8f88'; c.fillRect(0, 0, cv.width, cv.height);
   const cw = 15.72, ch = 23.1, ox = (mW - 4 * cw) / 2, oy = (mH - ch) / 2;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 4; i++) { c.save(); c.translate((ox + i * cw) * s, oy * s); __drawOneBasket(c, cw, ch, s); c.restore(); }
+}
+function __drawTennisBlock(cv) {
+  // 网球场区：46.2(x) × 31.44(z)，框内 2 片竖场（每片 15.72 × 23.1）
+  const mW = 46.2, mH = 31.44, s = cv.width / mW;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#2f7d55'; c.fillRect(0, 0, cv.width, cv.height);
+  const cw = 15.72, ch = 23.1, ox = (mW - 2 * cw) / 2, oy = (mH - ch) / 2;
+  for (let i = 0; i < 2; i++) {
     c.save(); c.translate((ox + i * cw) * s, oy * s);
     const lx = 2.2 * s, ly = (ch - 22.9) / 2 * s;
     c.strokeStyle = '#f4f7f3'; c.lineWidth = 0.18 * s;
@@ -5238,23 +5238,23 @@ function __crossFix() {
 function __courtFix() {
   if (window.__courtDone) return; window.__courtDone = true;
   try {
-    // A 区 (168,115)：篮球场 46.2×31.44
+    // A 区 (168,115)：网球场 46.2×31.44（2 片竖场）
     let yA = yB(168, 115), yB2 = yB(247, 65);
     let gA = new nQ(new aC(46.2, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
     gA.position.set(168, yA + 0.32, 115); XQ.add(gA);
     let cvA = document.createElement('canvas'); cvA.width = 1024; cvA.height = 697;
-    __drawBasketballBlock(cvA);
+    __drawTennisBlock(cvA);
     let mA = new nQ(new aC(46.2, 0.05, 31.44), new mQ({ map: JE(cvA) }));
     mA.position.set(168, yA + 0.36, 115); mA.receiveShadow = true; XQ.add(mA);
-    // B 区 (247,65)：网球场 69.32×31.44
+    // B 区 (247,65)：篮球场 69.32×31.44（4 片竖场）
     let gB = new nQ(new aC(69.32, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
     gB.position.set(247, yB2 + 0.32, 65); XQ.add(gB);
     let cvB = document.createElement('canvas'); cvB.width = 1024; cvB.height = 464;
-    __drawTennisBlock(cvB);
+    __drawBasketballBlock(cvB);
     let mB = new nQ(new aC(69.32, 0.05, 31.44), new mQ({ map: JE(cvB) }));
     mB.position.set(247, yB2 + 0.36, 65); mB.receiveShadow = true; XQ.add(mB);
-    try { HE(XQ, '篮球场', 8, 2, 168, yA + 3, 115, '#fff', '', 0); } catch (e) {}
-    try { HE(XQ, '网球场', 8, 2, 247, yB2 + 3, 65, '#fff', '', 0); } catch (e) {}
+    try { HE(XQ, '网球场', 8, 2, 168, yA + 3, 115, '#fff', '', 0); } catch (e) {}
+    try { HE(XQ, '篮球场', 8, 2, 247, yB2 + 3, 65, '#fff', '', 0); } catch (e) {}
   } catch (e) { __A._courtErr = String(e); }
 }
 function __preRender() {
@@ -5938,6 +5938,8 @@ window.__C.api = {
   exitRoom: __exitRoom, getRoom: () => __A.room ? (__roomCache[__A.room] && __roomCache[__A.room].name) : null,
   nearEnterable: __nearEnterable
 };
+
+try { if (window.__C && window.__C.api) window.__C.api.openOrigMap = function () { try { yE('map'); } catch (e) {} }; } catch (e) {}
 
 
 window.__cdSanitize = function () {

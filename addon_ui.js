@@ -473,7 +473,7 @@
   mmCv.id = 'cd-minimap'; mmCv.width = 320; mmCv.height = 320;
   const mmSt = document.createElement('style');
   mmSt.textContent = '#cd-minimap{position:fixed;left:12px;top:96px;width:104px;height:104px;z-index:45;border-radius:16px;border:2px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.35);background:rgba(20,40,30,.55);display:none;}@media (max-height:430px){#cd-minimap{width:72px;height:72px;top:58px;left:6px;}}';
-  document.head.appendChild(mmSt); /* 停用自绘小地图，用回原版地图 */
+  document.head.appendChild(mmSt); document.body.appendChild(mmCv);
   const mmx = mmCv.getContext('2d');
   mmCv.style.cursor = 'pointer';
   mmCv.title = '点击看大地图';
@@ -509,7 +509,7 @@
     c.beginPath(); c.moveTo(0, -11); c.lineTo(7, 8); c.lineTo(0, 4); c.lineTo(-7, 8); c.closePath();
     c.fillStyle = '#ffe14d'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(0,0,0,.6)'; c.stroke(); c.restore();
   };
-  /* mmCv click 已随自绘小地图一起停用 */
+  mmCv.addEventListener('click', () => { try { window.__C.api.openOrigMap(); } catch (e) {} });
   function drawMinimap() {
     let st; try { st = C.state(); } catch (e) { return; }
     let show = st && st.cA === 1 && !st.cQ && !api.getRoom();
@@ -531,7 +531,7 @@
     mmx.fillStyle = '#ffe14d'; mmx.fill(); mmx.lineWidth = 4; mmx.strokeStyle = 'rgba(0,0,0,.6)'; mmx.stroke();
     mmx.restore();
   }
-  /* setInterval(drawMinimap, 180); */
+  setInterval(drawMinimap, 180);
 
   // 每 250ms 同步界面状态
   setInterval(() => {
