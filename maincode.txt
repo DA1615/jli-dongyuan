@@ -5169,60 +5169,46 @@ function __buildHalls() {
 
 
 /* ======== 球场修正：篮球场转 90°（南北向）、田径场旁改网球场 ======== */
+function __drawOneBasket(c, wm, hm, s) {
+  c.strokeStyle = '#eef3f1'; c.lineWidth = 0.22 * s;
+  c.strokeRect(0.7 * s, 0.7 * s, wm * s - 1.4 * s, hm * s - 1.4 * s);
+  c.beginPath(); c.moveTo(0.7 * s, hm / 2 * s); c.lineTo(wm * s - 0.7 * s, hm / 2 * s); c.stroke();
+  c.beginPath(); c.arc(wm / 2 * s, hm / 2 * s, 1.8 * s, 0, 6.3); c.stroke();
+  c.fillStyle = '#d87a3c';
+  c.fillRect(wm / 2 * s - 2.4 * s, 0.7 * s, 4.8 * s, 5.6 * s);
+  c.fillRect(wm / 2 * s - 2.4 * s, hm * s - 0.7 * s - 5.6 * s, 4.8 * s, 5.6 * s);
+  c.beginPath(); c.arc(wm / 2 * s, 0.7 * s + 5.6 * s, 1.8 * s, 0, Math.PI); c.stroke();
+  c.beginPath(); c.arc(wm / 2 * s, hm * s - 0.7 * s - 5.6 * s, 1.8 * s, Math.PI, 2 * Math.PI); c.stroke();
+  c.beginPath(); c.arc(wm / 2 * s, 1.6 * s, 6.2 * s, 0.15, Math.PI - 0.15); c.stroke();
+  c.beginPath(); c.arc(wm / 2 * s, hm * s - 1.6 * s, 6.2 * s, Math.PI + 0.15, 2 * Math.PI - 0.15); c.stroke();
+}
 function __drawBasketballBlock(cv) {
-  // 2 列 × 3 行，每格 15.72 × 23.1 (m)
-  const W = cv.width, H = cv.height, cw = W / 2, ch = H / 3;
+  const mW = 69.32, mH = 31.44, s = cv.width / mW;
   const c = cv.getContext('2d');
-  c.fillStyle = '#2f8f88'; c.fillRect(0, 0, W, H);
-  const s = W / 31.44;  // px per meter
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
-    const x0 = i * cw, y0 = j * ch;
-    c.save(); c.translate(x0, y0);
-    // 界线
-    c.strokeStyle = '#eef3f1'; c.lineWidth = 0.22 * s;
-    c.strokeRect(0.7 * s, 0.7 * s, cw - 1.4 * s, ch - 1.4 * s);
-    // 中线 + 中圈
-    c.beginPath(); c.moveTo(0.7 * s, ch / 2); c.lineTo(cw - 0.7 * s, ch / 2); c.stroke();
-    c.beginPath(); c.arc(cw / 2, ch / 2, 1.8 * s, 0, 6.3); c.stroke();
-    // 两端橙色禁区
-    c.fillStyle = '#d87a3c';
-    c.fillRect(cw / 2 - 2.4 * s, 0.7 * s, 4.8 * s, 5.6 * s);
-    c.fillRect(cw / 2 - 2.4 * s, ch - 0.7 * s - 5.6 * s, 4.8 * s, 5.6 * s);
-    c.beginPath(); c.arc(cw / 2, 0.7 * s + 5.6 * s, 1.8 * s, 0, Math.PI); c.stroke();
-    c.beginPath(); c.arc(cw / 2, ch - 0.7 * s - 5.6 * s, 1.8 * s, Math.PI, 2 * Math.PI); c.stroke();
-    // 三分线弧
-    c.beginPath(); c.arc(cw / 2, 1.6 * s, 6.2 * s, 0.15, Math.PI - 0.15); c.stroke();
-    c.beginPath(); c.arc(cw / 2, ch - 1.6 * s, 6.2 * s, Math.PI + 0.15, 2 * Math.PI - 0.15); c.stroke();
-    c.restore();
-  }
+  c.fillStyle = '#2f8f88'; c.fillRect(0, 0, cv.width, cv.height);
+  const cw = 15.72, ch = 23.1, ox = (mW - 4 * cw) / 2, oy = (mH - ch) / 2;
+  for (let i = 0; i < 4; i++) { c.save(); c.translate((ox + i * cw) * s, oy * s); __drawOneBasket(c, cw, ch, s); c.restore(); }
 }
 function __drawTennisBlock(cv) {
-  // 2 列 × 2 行，每格 15.72 × 23.1 (m)
-  const W = cv.width, H = cv.height, cw = W / 2, ch = H / 2;
+  const mMid = 46.2, mH = 31.44, s = cv.width / mMid;
   const c = cv.getContext('2d');
-  c.fillStyle = '#2f7d55'; c.fillRect(0, 0, W, H);
-  const s = W / 31.44;
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-    c.save(); c.translate(i * cw, j * ch);
-    const lx = (cw - 10.97 * s) / 2, ly = (ch - 23.77 * s) / 2;
+  c.fillStyle = '#2f7d55'; c.fillRect(0, 0, cv.width, cv.height);
+  const cw = 15.72, ch = 23.1, ox = (mMid - 2 * cw) / 2, oy = (mH - ch) / 2;
+  for (let i = 0; i < 2; i++) {
+    c.save(); c.translate((ox + i * cw) * s, oy * s);
+    const lx = 2.2 * s, ly = (ch - 22.9) / 2 * s;
     c.strokeStyle = '#f4f7f3'; c.lineWidth = 0.18 * s;
-    // 双打外边线
-    c.strokeRect(lx, ly, 10.97 * s, 23.77 * s);
-    // 单打边线
-    c.strokeRect(lx + 1.37 * s, ly, 8.23 * s, 23.77 * s);
-    // 发球线（离网 6.4m）
-    c.beginPath(); c.moveTo(lx + 1.37 * s, ch / 2 - 6.4 * s); c.lineTo(lx + 9.6 * s, ch / 2 - 6.4 * s); c.stroke();
-    c.beginPath(); c.moveTo(lx + 1.37 * s, ch / 2 + 6.4 * s); c.lineTo(lx + 9.6 * s, ch / 2 + 6.4 * s); c.stroke();
-    // 中线
-    c.beginPath(); c.moveTo(cw / 2, ch / 2 - 6.4 * s); c.lineTo(cw / 2, ch / 2 + 6.4 * s); c.stroke();
-    // 球网
+    c.strokeRect(lx, ly, 10.97 * s, 22.9 * s);
+    c.strokeRect(lx + 1.37 * s, ly, 8.23 * s, 22.9 * s);
+    c.beginPath(); c.moveTo(lx + 1.37 * s, ch / 2 * s - 6.2 * s); c.lineTo(lx + 9.6 * s, ch / 2 * s - 6.2 * s); c.stroke();
+    c.beginPath(); c.moveTo(lx + 1.37 * s, ch / 2 * s + 6.2 * s); c.lineTo(lx + 9.6 * s, ch / 2 * s + 6.2 * s); c.stroke();
+    c.beginPath(); c.moveTo(lx + 5.485 * s, ch / 2 * s - 6.2 * s); c.lineTo(lx + 5.485 * s, ch / 2 * s + 6.2 * s); c.stroke();
     c.strokeStyle = '#222b2f'; c.lineWidth = 0.35 * s;
-    c.beginPath(); c.moveTo(lx - 1.2 * s, ch / 2); c.lineTo(lx + 12.17 * s, ch / 2); c.stroke();
+    c.beginPath(); c.moveTo(lx - 1.2 * s, ch / 2 * s); c.lineTo(lx + 12.17 * s, ch / 2 * s); c.stroke();
     c.restore();
   }
 }
 
-/* ======== 路口重合遮盖：菜鸟驿站东南角（两路重叠处）盖一个环岛 ======== */
 function __crossFix() {
   if (window.__crossDone) return; window.__crossDone = true;
   try {
@@ -5248,6 +5234,27 @@ function __crossFix() {
     m.receiveShadow = true;
     XQ.add(m);
   } catch (e) { __A._crossErr = String(e); }
+}
+
+function __courtFix() {
+  if (window.__courtDone) return; window.__courtDone = true;
+  try {
+    let y1 = yB(247, 65), y2 = yB(168, 115);
+    let g1 = new nQ(new aC(69.32, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
+    g1.position.set(247, y1 + 0.32, 65); XQ.add(g1);
+    let g2 = new nQ(new aC(46.2, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
+    g2.position.set(168, y2 + 0.32, 115); XQ.add(g2);
+    let cv1 = document.createElement('canvas'); cv1.width = 1024; cv1.height = 464;
+    __drawBasketballBlock(cv1);
+    let m1 = new nQ(new aC(69.32, 0.05, 31.44), new mQ({ map: JE(cv1) }));
+    m1.position.set(247, y1 + 0.36, 65); m1.receiveShadow = true; XQ.add(m1);
+    let cv2 = document.createElement('canvas'); cv2.width = 1024; cv2.height = 697;
+    __drawTennisBlock(cv2);
+    let m2 = new nQ(new aC(46.2, 0.05, 31.44), new mQ({ map: JE(cv2) }));
+    m2.position.set(168, y2 + 0.36, 115); m2.receiveShadow = true; XQ.add(m2);
+    try { HE(XQ, '篮球场', 8, 2, 247, y1 + 3, 65, '#fff', '', 0); } catch (e) {}
+    try { HE(XQ, '网球场', 8, 2, 168, y2 + 3, 115, '#fff', '', 0); } catch (e) {}
+  } catch (e) { __A._courtErr = String(e); }
 }
 function __courtFix() {
   if (window.__courtDone) return; window.__courtDone = true;
