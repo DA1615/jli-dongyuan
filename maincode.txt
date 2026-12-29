@@ -4988,13 +4988,10 @@ function __partnerStep(dt) {
   let gap = __A.forceGap || (__A.coupleStyle === 'arm' ? 0.46 : 0.50);
   __A._curGap = gap;
   let boy, girl, bx, bz, gx, gz;
-  if (mainIsMale) {
-    boy = aA; girl = P;
-    bx = lA; bz = HA; gx = lA + rx * gap; gz = HA + rz * gap;
-  } else {
-    girl = aA; boy = P;
-    gx = lA; gz = HA; bx = lA - rx * gap; bz = HA - rz * gap;
-  }
+  if (mainIsMale) { boy = aA; girl = P; } else { girl = aA; boy = P; }
+  // 两个人当一个整体：lA/HA 是两人中点，男左女右各占一半（原地转身时两人绕中点一起转）
+  bx = lA - rx * gap / 2; bz = HA - rz * gap / 2;
+  gx = lA + rx * gap / 2; gz = HA + rz * gap / 2;
   if (P !== aA) {
     P.root.visible = cA !== 0;
     P.pose(EU, I0, pI, WA);
@@ -5002,6 +4999,7 @@ function __partnerStep(dt) {
     P.root.rotation.y = kB;
     P.root.position.set(mainIsMale ? gx : bx, yB(mainIsMale ? gx : bx, mainIsMale ? gz : bz), mainIsMale ? gz : bz);
   }
+  try { let apx = mainIsMale ? bx : gx, apz = mainIsMale ? bz : gz; aA.root.position.set(apx, yB(apx, apz), apz); } catch (e) {}
   aA.body.rotation.z = 0;
   __fakeArms();
   let f1 = __fakeB, f2 = __fakeG1, f3 = __fakeG2;
@@ -5183,18 +5181,20 @@ function __drawOneBasket(c, wm, hm, s) {
   c.beginPath(); c.arc(wm / 2 * s, hm * s - 1.6 * s, 6.2 * s, Math.PI + 0.15, 2 * Math.PI - 0.15); c.stroke();
 }
 function __drawBasketballBlock(cv) {
-  const mW = 69.32, mH = 31.44, s = cv.width / mW;
+  // 篮球场区：46.2(x) × 31.44(z)，框内 2 片竖场（每片 15.72 × 23.1）
+  const mW = 46.2, mH = 31.44, s = cv.width / mW;
   const c = cv.getContext('2d');
   c.fillStyle = '#2f8f88'; c.fillRect(0, 0, cv.width, cv.height);
-  const cw = 15.72, ch = 23.1, ox = (mW - 4 * cw) / 2, oy = (mH - ch) / 2;
-  for (let i = 0; i < 4; i++) { c.save(); c.translate((ox + i * cw) * s, oy * s); __drawOneBasket(c, cw, ch, s); c.restore(); }
+  const cw = 15.72, ch = 23.1, ox = (mW - 2 * cw) / 2, oy = (mH - ch) / 2;
+  for (let i = 0; i < 2; i++) { c.save(); c.translate((ox + i * cw) * s, oy * s); __drawOneBasket(c, cw, ch, s); c.restore(); }
 }
 function __drawTennisBlock(cv) {
-  const mMid = 46.2, mH = 31.44, s = cv.width / mMid;
+  // 网球场区：69.32(x) × 31.44(z)，框内 4 片竖场（每片 15.72 × 23.1）
+  const mW = 69.32, mH = 31.44, s = cv.width / mW;
   const c = cv.getContext('2d');
   c.fillStyle = '#2f7d55'; c.fillRect(0, 0, cv.width, cv.height);
-  const cw = 15.72, ch = 23.1, ox = (mMid - 2 * cw) / 2, oy = (mH - ch) / 2;
-  for (let i = 0; i < 2; i++) {
+  const cw = 15.72, ch = 23.1, ox = (mW - 4 * cw) / 2, oy = (mH - ch) / 2;
+  for (let i = 0; i < 4; i++) {
     c.save(); c.translate((ox + i * cw) * s, oy * s);
     const lx = 2.2 * s, ly = (ch - 22.9) / 2 * s;
     c.strokeStyle = '#f4f7f3'; c.lineWidth = 0.18 * s;
@@ -5208,7 +5208,6 @@ function __drawTennisBlock(cv) {
     c.restore();
   }
 }
-
 function __crossFix() {
   if (window.__crossDone) return; window.__crossDone = true;
   try {
@@ -5239,48 +5238,25 @@ function __crossFix() {
 function __courtFix() {
   if (window.__courtDone) return; window.__courtDone = true;
   try {
-    let y1 = yB(247, 65), y2 = yB(168, 115);
-    let g1 = new nQ(new aC(69.32, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
-    g1.position.set(247, y1 + 0.32, 65); XQ.add(g1);
-    let g2 = new nQ(new aC(46.2, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
-    g2.position.set(168, y2 + 0.32, 115); XQ.add(g2);
-    let cv1 = document.createElement('canvas'); cv1.width = 1024; cv1.height = 464;
-    __drawBasketballBlock(cv1);
-    let m1 = new nQ(new aC(69.32, 0.05, 31.44), new mQ({ map: JE(cv1) }));
-    m1.position.set(247, y1 + 0.36, 65); m1.receiveShadow = true; XQ.add(m1);
-    let cv2 = document.createElement('canvas'); cv2.width = 1024; cv2.height = 697;
-    __drawTennisBlock(cv2);
-    let m2 = new nQ(new aC(46.2, 0.05, 31.44), new mQ({ map: JE(cv2) }));
-    m2.position.set(168, y2 + 0.36, 115); m2.receiveShadow = true; XQ.add(m2);
-    try { HE(XQ, '篮球场', 8, 2, 247, y1 + 3, 65, '#fff', '', 0); } catch (e) {}
-    try { HE(XQ, '网球场', 8, 2, 168, y2 + 3, 115, '#fff', '', 0); } catch (e) {}
+    // A 区 (168,115)：篮球场 46.2×31.44
+    let yA = yB(168, 115), yB2 = yB(247, 65);
+    let gA = new nQ(new aC(46.2, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
+    gA.position.set(168, yA + 0.32, 115); XQ.add(gA);
+    let cvA = document.createElement('canvas'); cvA.width = 1024; cvA.height = 697;
+    __drawBasketballBlock(cvA);
+    let mA = new nQ(new aC(46.2, 0.05, 31.44), new mQ({ map: JE(cvA) }));
+    mA.position.set(168, yA + 0.36, 115); mA.receiveShadow = true; XQ.add(mA);
+    // B 区 (247,65)：网球场 69.32×31.44
+    let gB = new nQ(new aC(69.32, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
+    gB.position.set(247, yB2 + 0.32, 65); XQ.add(gB);
+    let cvB = document.createElement('canvas'); cvB.width = 1024; cvB.height = 464;
+    __drawTennisBlock(cvB);
+    let mB = new nQ(new aC(69.32, 0.05, 31.44), new mQ({ map: JE(cvB) }));
+    mB.position.set(247, yB2 + 0.36, 65); mB.receiveShadow = true; XQ.add(mB);
+    try { HE(XQ, '篮球场', 8, 2, 168, yA + 3, 115, '#fff', '', 0); } catch (e) {}
+    try { HE(XQ, '网球场', 8, 2, 247, yB2 + 3, 65, '#fff', '', 0); } catch (e) {}
   } catch (e) { __A._courtErr = String(e); }
 }
-function __courtFix() {
-  if (window.__courtDone) return; window.__courtDone = true;
-  try {
-    // 篮球场块 B：(247,65) 旋转后 31.44(x) × 69.32(z)
-    let cv1 = document.createElement('canvas'); cv1.width = 512; cv1.height = 1024;
-    __drawBasketballBlock(cv1);
-    let m1 = new nQ(new aC(31.44, 0.05, 69.32), new mQ({ map: JE(cv1) }));
-    m1.position.set(247, yB(247, 65) + 0.09, 65); m1.receiveShadow = true; XQ.add(m1);
-    // 网球场块 A：(168,115) 旋转后 31.44(x) × 46.2(z)
-    let cv2 = document.createElement('canvas'); cv2.width = 512; cv2.height = 768;
-    __drawTennisBlock(cv2);
-    let m2 = new nQ(new aC(31.44, 0.05, 46.2), new mQ({ map: JE(cv2) }));
-    m2.position.set(168, yB(168, 115) + 0.09, 115); m2.receiveShadow = true; XQ.add(m2);
-    // 覆盖掉旧场地的残边（同色草地盖住原范围）
-    let g1 = new nQ(new aC(69.32, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
-    g1.position.set(247, yB(247, 65) + 0.04, 65); XQ.add(g1);
-    let g2 = new nQ(new aC(46.2, 0.03, 31.44), new mQ({ color: 0x7fae5a }));
-    g2.position.set(168, yB(168, 115) + 0.04, 115); XQ.add(g2);
-    // 楼名标注
-    try { let l1 = HE(XQ, '篮球场', 8, 2, 247, yB(247, 65) + 3, 65, '#fff', '', 0); } catch (e) {}
-    try { let l2 = HE(XQ, '网球场', 8, 2, 168, yB(168, 115) + 3, 115, '#fff', '', 0); } catch (e) {}
-  } catch (e) { __A._courtErr = String(e); }
-}
-
-try { var __yE0 = yE; yE = function (B) { if (B === 'map' && window.__cdBigMap) { window.__cdBigMap(); return; } return __yE0(B); }; } catch (e) {}
 function __preRender() {
   if (SB && __A.run) __A.run = false;   // 骑车时不能跑步
   if (__A.run) AQ.ShiftLeft = true; else if (__A._runWas) { AQ.ShiftLeft = false; __A._runWas = false; }
