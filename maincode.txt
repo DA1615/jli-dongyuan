@@ -5122,6 +5122,51 @@ try {
   };
 } catch (e) { __A._hillErr = String(e); }
 
+
+/* ======== 直接走进去：门厅 + 走廊（不用点弹窗） ======== */
+var __halls = [];
+function __buildHalls() {
+  if (window.__hallsDone) return; window.__hallsDone = true;
+  try {
+    for (let b of dk) {
+      let t = __dkType(b.name); if (!t || t === 'dorm') continue;
+      if (b.w >= 60 || b.d >= 40) continue;   // 超大馆（图书馆/体育馆）入口有台阶平台，先不动
+      if (Math.abs((b.cs || 1) - 1) > 0.01 || Math.abs(b.sn || 0) > 0.01) continue;
+      let bx = b.x, bz = b.z, hw = b.w / 2, hd = b.d / 2;
+      let W = 7.0, L = 12.0, H = 3.6;
+      let x0 = bx - W / 2, x1 = bx + W / 2;
+      let zF = bz + hd, zB = zF - L;
+      let y0 = yB(bx, zF + 0.5);
+      let mF = __im(0xd8d2c4), mW = __im(0xece6d8), mC = __im(0xf5f2ea), mD = __im(0x6b5a45);
+      let g = CB(XQ, 0, 0, 0);
+      const add = (geo, mat, x, y, z) => { let m = new nQ(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+      add(new aC(W, .12, L + 1.2), mF, bx, y0 + .06, zF - L / 2 + .6);          // 地板
+      add(new aC(.3, H, L), mW, x0 - .15, y0 + H / 2, zF - L / 2);               // 左墙
+      add(new aC(.3, H, L), mW, x1 + .15, y0 + H / 2, zF - L / 2);               // 右墙
+      add(new aC(W + .3, H, .3), mW, bx, y0 + H / 2, zB - .15);                  // 后墙
+      add(new aC(W + .6, .22, L + .6), mC, bx, y0 + H + .1, zF - L / 2);         // 天花板
+      add(new aC(.45, H + .5, .5), mW, x0 - .22, y0 + (H + .5) / 2, zF + .05);   // 门柱左
+      add(new aC(.45, H + .5, .5), mW, x1 + .22, y0 + (H + .5) / 2, zF + .05);   // 门柱右
+      add(new aC(W + .9, .55, .5), mW, bx, y0 + H + .33, zF + .05);              // 门楣
+      add(new aC(1.5, 2.2, .08), mD, bx - 1.6, y0 + 1.1, zB + .2);               // 尽头两扇门
+      add(new aC(1.5, 2.2, .08), mD, bx + 1.6, y0 + 1.1, zB + .2);
+      __halls.push({ x0: x0, x1: x1, zB: zB, zF: zF, dx0: x0 + 1.4, dx1: x1 - 1.4 });
+    }
+    if (__halls.length) {
+      var __oldZE0 = ZE;
+      ZE = function (x, z, q) {
+        for (let h of __halls) {
+          if (x >= h.x0 && x <= h.x1) {
+            if (z >= h.zB && z <= h.zF) return true;
+            if (x >= h.dx0 && x <= h.dx1 && z > h.zF && z <= h.zF + 2.2) return true;
+          }
+        }
+        return __oldZE0(x, z, q);
+      };
+    }
+  } catch (e) { __A._hallErr = String(e); }
+}
+
 function __preRender() {
   if (SB && __A.run) __A.run = false;   // 骑车时不能跑步
   if (__A.run) AQ.ShiftLeft = true; else if (__A._runWas) { AQ.ShiftLeft = false; __A._runWas = false; }
@@ -5131,6 +5176,7 @@ function __preRender() {
     try { if (cA === 0) fB(qA, 1, true); } catch (e) {}
     try { if (__A.h === 12) __setTime(10); } catch (e) {}
     try { if (window.__applyHills) window.__applyHills(); } catch (e) {}
+    try { __buildHalls(); } catch (e) {}
   }
   __syncGenderActor();
   __policeGirl();
@@ -5630,6 +5676,8 @@ window.__C.api = {
     return out;
   },
   flyInfo: () => ({ lC, dC, eC, IE, Uw }),
+  hallInfo: () => ({ n: __halls.length, err: __A._hallErr || null }),
+  ze: (x, z) => ZE(x, z),
   uiMode: (n) => { try { Ki(n); } catch (e) { return String(e); } return cA; },
   miniInfo: () => ({ x: lA, z: HA, e: eQ, b: dk.map(v => [Math.round(v.x), Math.round(v.z), Math.round(v.w), Math.round(v.d), v.name || '']) }),
   pairInfo: () => { const P = __couplePartner(); return { eQ: +eQ.toFixed(2), ax: +lA.toFixed(1), az: +HA.toFixed(1), aPos: aA.root.position.toArray().map(v => +v.toFixed(1)), p: (P && P !== aA) ? P.root.position.toArray().map(v => +v.toFixed(1)) : null, mainMale: aA.kind !== 'f' }; },
