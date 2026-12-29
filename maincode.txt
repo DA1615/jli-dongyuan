@@ -5835,6 +5835,7 @@ window.__C.api = {
     });
     return out.slice(0, 80);
   },
+  hallList: () => __halls.map(h => ({x0:h.x0,x1:h.x1,zB:h.zB,zF:h.zF})),
   hallInfo: () => ({ n: __halls.length, err: __A._hallErr || null }),
   ze: (x, z) => ZE(x, z),
   uiMode: (n) => { try { Ki(n); } catch (e) { return String(e); } return cA; },
