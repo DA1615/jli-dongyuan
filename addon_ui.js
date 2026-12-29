@@ -472,9 +472,44 @@
   const mmCv = document.createElement('canvas');
   mmCv.id = 'cd-minimap'; mmCv.width = 320; mmCv.height = 320;
   const mmSt = document.createElement('style');
-  mmSt.textContent = '#cd-minimap{position:fixed;left:14px;top:78px;width:160px;height:160px;z-index:45;border-radius:16px;border:2px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.35);background:rgba(20,40,30,.55);display:none;}@media (max-height:430px){#cd-minimap{width:110px;height:110px;top:52px;left:8px;}}';
+  mmSt.textContent = '#cd-minimap{position:fixed;left:12px;top:96px;width:104px;height:104px;z-index:45;border-radius:16px;border:2px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.35);background:rgba(20,40,30,.55);display:none;}@media (max-height:430px){#cd-minimap{width:72px;height:72px;top:58px;left:6px;}}';
   document.head.appendChild(mmSt); document.body.appendChild(mmCv);
   const mmx = mmCv.getContext('2d');
+  mmCv.style.cursor = 'pointer';
+  mmCv.title = '点击看大地图';
+  let __bigOv = null;
+  window.__cdBigMap = function () {
+    if (!__bigOv) {
+      __bigOv = document.createElement('div');
+      __bigOv.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(6,14,18,.88);display:none;align-items:center;justify-content:center;flex-direction:column;';
+      __bigOv.innerHTML = '<div style="color:#fff;font:600 14px system-ui;margin-bottom:6px;letter-spacing:1px">东园全景地图 · 点任意处关闭</div><canvas id="cd-bigmap-cv" style="background:#1c3b2c;border-radius:14px;border:2px solid rgba(255,255,255,.45)"></canvas>';
+      document.body.appendChild(__bigOv);
+      __bigOv.addEventListener('click', () => { __bigOv.style.display = 'none'; });
+    }
+    __bigOv.style.display = 'flex';
+    const bcv = document.getElementById('cd-bigmap-cv');
+    const maxW = Math.min(innerWidth - 40, 900), maxH = innerHeight - 100;
+    const info = api.miniInfo();
+    let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+    for (const b of info.b) { minx = Math.min(minx, b[0] - b[2] / 2); maxx = Math.max(maxx, b[0] + b[2] / 2); minz = Math.min(minz, b[1] - b[3] / 2); maxz = Math.max(maxz, b[1] + b[3] / 2); }
+    minx = Math.min(minx, info.x) - 15; maxx = Math.max(maxx, info.x) + 15; minz = Math.min(minz, info.z) - 15; maxz = Math.max(maxz, info.z) + 15;
+    const sc = Math.min(maxW / (maxx - minx), maxH / (maxz - minz));
+    const w = Math.round((maxx - minx) * sc), h = Math.round((maxz - minz) * sc);
+    bcv.width = w * 2; bcv.height = h * 2; bcv.style.width = w + 'px'; bcv.style.height = h + 'px';
+    const c = bcv.getContext('2d'); c.scale(2, 2);
+    c.fillStyle = '#1c3b2c'; c.fillRect(0, 0, w, h);
+    for (const b of info.b) {
+      const x = (b[0] - b[2] / 2 - minx) * sc, y = (b[1] - b[3] / 2 - minz) * sc;
+      c.fillStyle = b[4] ? '#e6dfcf' : 'rgba(190,190,180,.45)';
+      c.fillRect(x, y, b[2] * sc, b[3] * sc);
+      if (b[4] && b[2] * sc > 22) { c.fillStyle = '#333'; c.font = '11px sans-serif'; c.fillText(b[4], x + 3, y + 13); }
+    }
+    const px = (info.x - minx) * sc, py = (info.z - minz) * sc;
+    c.save(); c.translate(px, py); c.rotate(-info.e);
+    c.beginPath(); c.moveTo(0, -11); c.lineTo(7, 8); c.lineTo(0, 4); c.lineTo(-7, 8); c.closePath();
+    c.fillStyle = '#ffe14d'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(0,0,0,.6)'; c.stroke(); c.restore();
+  };
+  mmCv.addEventListener('click', () => window.__cdBigMap());
   function drawMinimap() {
     let st; try { st = C.state(); } catch (e) { return; }
     let show = st && st.cA === 1 && !st.cQ && !api.getRoom();
@@ -482,7 +517,7 @@
     if (!show) return;
     let info; try { info = api.miniInfo(); } catch (e) { return; }
     if (!info) return;
-    const W = mmCv.width, H = mmCv.height, cw = W / 2, ch = H / 2, S = 3.0;
+    const W = mmCv.width, H = mmCv.height, cw = W / 2, ch = H / 2, S = 1.15;
     mmx.clearRect(0, 0, W, H);
     mmx.fillStyle = 'rgba(34,64,46,.92)'; mmx.fillRect(0, 0, W, H);
     for (const b of info.b) {

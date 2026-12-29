@@ -4983,7 +4983,7 @@ function __partnerStep(dt) {
   __A.hugX = undefined;
   __heart.visible = false;
   let mainIsMale = aA.kind !== 'f';
-  let sS = mainIsMale ? 1 : -1; // 女生相对男生的方位：+1 右 / -1 左
+  let sS = 1; // 固定「男左女右」
   let rx = Math.cos(eQ) * sS, rz = -Math.sin(eQ) * sS;
   let gap = __A.forceGap || (__A.coupleStyle === 'arm' ? 0.46 : 0.50);
   __A._curGap = gap;
@@ -5273,6 +5273,7 @@ function __courtFix() {
   } catch (e) { __A._courtErr = String(e); }
 }
 
+try { var __yE0 = yE; yE = function (B) { if (B === 'map' && window.__cdBigMap) { window.__cdBigMap(); return; } return __yE0(B); }; } catch (e) {}
 function __preRender() {
   if (SB && __A.run) __A.run = false;   // 骑车时不能跑步
   if (__A.run) AQ.ShiftLeft = true; else if (__A._runWas) { AQ.ShiftLeft = false; __A._runWas = false; }
