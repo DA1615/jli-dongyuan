@@ -5221,6 +5221,34 @@ function __drawTennisBlock(cv) {
     c.restore();
   }
 }
+
+/* ======== 路口重合遮盖：菜鸟驿站东南角（两路重叠处）盖一个环岛 ======== */
+function __crossFix() {
+  if (window.__crossDone) return; window.__crossDone = true;
+  try {
+    let cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+    let c = cv.getContext('2d');
+    c.clearRect(0, 0, 512, 512);
+    let R = 250, cx = 256, cy = 256;
+    // 外圈路缘
+    c.beginPath(); c.arc(cx, cy, R, 0, 6.3); c.fillStyle = '#d9d5cb'; c.fill();
+    // 沥青面
+    c.beginPath(); c.arc(cx, cy, R - 12, 0, 6.3); c.fillStyle = '#565d66'; c.fill();
+    // 白色虚线环
+    c.strokeStyle = '#e8e6dc'; c.lineWidth = 7; c.setLineDash([26, 22]);
+    c.beginPath(); c.arc(cx, cy, R - 44, 0, 6.3); c.stroke();
+    c.setLineDash([]);
+    // 中心岛（绿岛）
+    c.beginPath(); c.arc(cx, cy, 78, 0, 6.3); c.fillStyle = '#cfc9ba'; c.fill();
+    c.beginPath(); c.arc(cx, cy, 62, 0, 6.3); c.fillStyle = '#6f9a52'; c.fill();
+    let tex = JE(cv);
+    let mat = new mQ({ map: tex, transparent: true });
+    let m = new nQ(new aC(30, 0.04, 30), mat);
+    m.position.set(163, yB(163, -178) + 0.16, -178);
+    m.receiveShadow = true;
+    XQ.add(m);
+  } catch (e) { __A._crossErr = String(e); }
+}
 function __courtFix() {
   if (window.__courtDone) return; window.__courtDone = true;
   try {
@@ -5256,6 +5284,7 @@ function __preRender() {
     try { if (window.__applyHills) window.__applyHills(); } catch (e) {}
     try { __buildHalls(); } catch (e) {}
     try { __courtFix(); } catch (e) {}
+    try { __crossFix(); } catch (e) {}
   }
   __syncGenderActor();
   __policeGirl();
