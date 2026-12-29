@@ -79,7 +79,7 @@
   let done = 0, bytes = 0;
   const bar = document.getElementById('cd-loadbar'), txt = document.getElementById('cd-loadtxt');
   async function getOne(i) {
-    const r = await fetch('j0_' + i + '.js');
+    let r; try { r = await fetch('https://gcore.jsdelivr.net/gh/DA1615/jli-dongyuan@main/j0_' + i + '.js'); if (!r.ok) throw 0; } catch (e) { r = await fetch('j0_' + i + '.js'); }
     const t = await r.text();
     chunks[i] = t; done++; bytes += t.length;
     const pct = Math.round(done / N * 96);
@@ -93,7 +93,7 @@
   for (let i = 0; i < N; i++) { (0, eval)(chunks[i]); }
   (0, eval)(window.__J0C); window.__J0C = null;
   (0, eval)(document.getElementById('cd-maincode').textContent);
-  await new Promise(res => { const s = document.createElement('script'); s.src = 'addon_ui.js?v=final1'; s.onload = res; s.onerror = res; document.body.appendChild(s); });
+  await new Promise(res => { const s = document.createElement('script'); s.src = 'https://gcore.jsdelivr.net/gh/DA1615/jli-dongyuan@main/addon_ui.js'; s.onload = res; s.onerror = res; document.body.appendChild(s); });
   const ui = document.getElementById('cd-loadui');
   if (ui) setTimeout(() => { ui.style.transition = 'opacity .5s'; ui.style.opacity = '0'; setTimeout(() => ui.remove(), 550); }, 150);
 })().catch(e => { document.getElementById('cd-loadtxt').textContent = '加载出错：' + e.message + '（请刷新重试）'; });
@@ -5625,8 +5625,8 @@ window.__cdSanitize = function () {
 })();
 
 </script>
-<script src="map_official.js?v=1798546143"></script>
-<script src="rooms_kimi.js?v=1798546143"></script>
+<script src="https://gcore.jsdelivr.net/gh/DA1615/jli-dongyuan@main/map_official.js"></script>
+<script src="https://gcore.jsdelivr.net/gh/DA1615/jli-dongyuan@main/rooms_kimi.js"></script>
 
 </body>
 </html>
