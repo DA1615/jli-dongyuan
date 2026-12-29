@@ -64,15 +64,41 @@
 <div id="wait" style="visibility:hidden"><b>江西理工大学</b><br><small>正在载入三江校区东园…</small></div>
 <canvas id="g"></canvas>
 <canvas id="h" aria-label="校园漫游"></canvas>
-<script>window.__errs=[];window.addEventListener("error",function(e){try{window.__errs.push((e.error&&e.error.stack)||String(e.message))}catch(x){}});</script><script src="j0_0.js"></script>
-<script src="j0_1.js"></script>
-<script src="j0_2.js"></script>
-<script src="j0_3.js"></script>
-<script src="j0_4.js"></script>
-<script src="j0_5.js"></script>
-<script src="j0_6.js"></script>
-<script src="j0_join.js"></script>
-<script>(()=>{/**
+<script>window.__errs=[];window.addEventListener("error",function(e){try{window.__errs.push((e.error&&e.error.stack)||String(e.message))}catch(x){}});</script><div id="cd-loadui" style="position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at top,#15404d,#081c23);color:#f4efe2;font-family:'PingFang SC','Microsoft YaHei',sans-serif">
+  <div style="font-size:14px;letter-spacing:3px;color:#ffcf7d;margin-bottom:10px">江西理工大学 · 三江校区东园</div>
+  <div style="font-size:26px;font-weight:700;margin-bottom:26px;letter-spacing:1px">正在载入校园 3D 场景…</div>
+  <div style="width:min(380px,72vw);height:8px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden">
+    <div id="cd-loadbar" style="width:2%;height:100%;background:linear-gradient(90deg,#ffb84d,#ffe29c);transition:width .25s"></div>
+  </div>
+  <div id="cd-loadtxt" style="margin-top:12px;font-size:13px;color:#a9cbc9">准备下载场景数据…</div>
+</div>
+<script>
+(async function () {
+  const N = 7;
+  const chunks = new Array(N).fill(null);
+  let done = 0, bytes = 0;
+  const bar = document.getElementById('cd-loadbar'), txt = document.getElementById('cd-loadtxt');
+  async function getOne(i) {
+    const r = await fetch('j0_' + i + '.js');
+    const t = await r.text();
+    chunks[i] = t; done++; bytes += t.length;
+    const pct = Math.round(done / N * 96);
+    bar.style.width = pct + '%';
+    txt.textContent = '已下载 ' + done + '/' + N + ' 个数据包（约 ' + (bytes / 1048576 * 1.33).toFixed(1) + ' MB），网络慢时请稍候…';
+  }
+  await Promise.all(Array.from({length: N}, (_, i) => getOne(i)));
+  bar.style.width = '98%';
+  txt.textContent = '数据下载完成，正在构建校园场景…';
+  await new Promise(r => setTimeout(r, 30));
+  for (let i = 0; i < N; i++) { (0, eval)(chunks[i]); }
+  (0, eval)(window.__J0C); window.__J0C = null;
+  (0, eval)(document.getElementById('cd-maincode').textContent);
+  const ui = document.getElementById('cd-loadui');
+  if (ui) setTimeout(() => { ui.style.transition = 'opacity .5s'; ui.style.opacity = '0'; setTimeout(() => ui.remove(), 550); }, 150);
+})().catch(e => { document.getElementById('cd-loadtxt').textContent = '加载出错：' + e.message + '（请刷新重试）'; });
+</script>
+<script type="text/plain" id="cd-maincode">
+(()=>{/**
  * @license
  * Copyright 2010-2024 Three.js Authors
  * SPDX-License-Identifier: MIT
@@ -5596,6 +5622,7 @@ window.__cdSanitize = function () {
 };
 
 })();
+
 </script>
 <script src="map_official.js?v=1798546143"></script>
 <script src="rooms_kimi.js?v=1798546143"></script>
