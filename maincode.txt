@@ -4289,6 +4289,20 @@ function __applyTime() {
   YQ = n > 0.5 ? 2 : (g > 0.35 ? 1 : 0);
   qj = 0;
 }
+var __applyTime0 = __applyTime;
+__applyTime = function () {
+  __applyTime0();
+  try {
+    let h = __A.h;
+    if (h > 4.5 && h < 20) {
+      let t = Math.max(0, Math.min(1, (h - 6) / 12));
+      let x = Math.cos(Math.PI * t);                            // 6点东(+x) → 18点西(-x)
+      let z = 0.5 * Math.sin(Math.PI * t) - 0.22 * t;          // 中午偏南(+z)，晚霞西偏北(-z)
+      let y = 0.18 + 1.15 * Math.sin(Math.PI * t);
+      LE.material.uniforms.sun.value.set(x, y, z).normalize();
+    }
+  } catch (e) {}
+};
 function __setTime(h) { __A.h = Math.max(0, Math.min(24, h)); __applyTime(); }
 (function () {
   try {
@@ -5559,6 +5573,7 @@ window.__C.api = {
   },
   clearCam: () => { __A.camO = null; },
   setRun: (v) => { if (v && SB) { try { Cw('骑车时不能跑步，先下车'); } catch (e) {} __A.run = false; AQ.ShiftLeft = false; __A._runWas = false; return; } __A.run = !!v; if (!v) { AQ.ShiftLeft = false; __A._runWas = false; } },
+  miniInfo: () => ({ x: lA, z: HA, e: eQ, b: dk.map(v => [Math.round(v.x), Math.round(v.z), Math.round(v.w), Math.round(v.d), v.name || '']) }),
   pairInfo: () => { const P = __couplePartner(); return { eQ: +eQ.toFixed(2), ax: +lA.toFixed(1), az: +HA.toFixed(1), aPos: aA.root.position.toArray().map(v => +v.toFixed(1)), p: (P && P !== aA) ? P.root.position.toArray().map(v => +v.toFixed(1)) : null, mainMale: aA.kind !== 'f' }; },
   getRun: () => !!__A.run,
   sceneStats: () => {

@@ -468,6 +468,36 @@
     }
   });
 
+  // ---- 左上角小地图（原神风：方块图 + 朝向箭头）----
+  const mmCv = document.createElement('canvas');
+  mmCv.id = 'cd-minimap'; mmCv.width = 320; mmCv.height = 320;
+  const mmSt = document.createElement('style');
+  mmSt.textContent = '#cd-minimap{position:fixed;left:14px;top:78px;width:160px;height:160px;z-index:45;border-radius:16px;border:2px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.35);background:rgba(20,40,30,.55);display:none;}@media (max-height:430px){#cd-minimap{width:110px;height:110px;top:52px;left:8px;}}';
+  document.head.appendChild(mmSt); document.body.appendChild(mmCv);
+  const mmx = mmCv.getContext('2d');
+  function drawMinimap() {
+    let st; try { st = C.state(); } catch (e) { return; }
+    let show = st && st.cA === 1 && !st.cQ && !api.getRoom();
+    mmCv.style.display = show ? 'block' : 'none';
+    if (!show) return;
+    let info; try { info = api.miniInfo(); } catch (e) { return; }
+    if (!info) return;
+    const W = mmCv.width, H = mmCv.height, cw = W / 2, ch = H / 2, S = 3.0;
+    mmx.clearRect(0, 0, W, H);
+    mmx.fillStyle = 'rgba(34,64,46,.92)'; mmx.fillRect(0, 0, W, H);
+    for (const b of info.b) {
+      const sx = cw + (b[0] - info.x) * S, sy = ch + (b[1] - info.z) * S;
+      if (sx < -300 || sx > W + 300 || sy < -300 || sy > H + 300) continue;
+      mmx.fillStyle = b[4] ? 'rgba(233,225,208,.92)' : 'rgba(170,170,160,.55)';
+      mmx.fillRect(sx - b[2] * S / 2, sy - b[3] * S / 2, b[2] * S, b[3] * S);
+    }
+    mmx.save(); mmx.translate(cw, ch); mmx.rotate(-info.e);
+    mmx.beginPath(); mmx.moveTo(0, -26); mmx.lineTo(16, 20); mmx.lineTo(0, 10); mmx.lineTo(-16, 20); mmx.closePath();
+    mmx.fillStyle = '#ffe14d'; mmx.fill(); mmx.lineWidth = 4; mmx.strokeStyle = 'rgba(0,0,0,.6)'; mmx.stroke();
+    mmx.restore();
+  }
+  setInterval(drawMinimap, 180);
+
   // 每 250ms 同步界面状态
   setInterval(() => {
     const cm = $('cd-m'), cf = $('cd-f');
