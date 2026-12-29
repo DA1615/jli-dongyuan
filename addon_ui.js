@@ -145,6 +145,9 @@
         <button class="cd-btn cd-couple" id="cd-arm">💞 挽手散步</button>
         <button class="cd-btn" id="cd-hug">🤗 拥抱</button>
       </div>
+      <span class="cd-lab" style="margin-left:4px">出行</span>
+      <button class="cd-btn" id="cd-run" title="切换走路 / 跑步（手机也能跑）">🏃 跑步</button>
+      <button class="cd-btn" id="cd-bike" title="骑校园共享单车（青桔）">🚴 骑单车</button>
       <button class="cd-btn" id="cd-rooms">🏢 进楼参观</button>
       <button class="cd-btn" id="cd-mapoff">🗺 官方地图</button>
       <button class="cd-btn" id="cd-collapse" title="收起控制面板，方便看人物" style="margin-left:auto;padding:6px 11px">收起 ▾</button>
@@ -173,7 +176,7 @@
 
   const hint = document.createElement('div');
   hint.id = 'cd-hint';
-  hint.innerHTML = 'WASD 走动 · Shift 跑 · 空格 跳<br>靠近楼房点「进入」或按 E · Esc 出楼';
+  hint.innerHTML = 'WASD 走动 · 空格 跳 · 下方「🏃 跑步 / 🚴 骑单车」提速<br>靠近楼房点「进入」或按 E · Esc 出楼';
   document.body.appendChild(hint);
 
   const $ = id => document.getElementById(id);
@@ -198,7 +201,7 @@
     root.classList.toggle('land-compact', land);
     document.body.classList.toggle('land-compact', land);
     window.__cdLandCompact = land;
-    const shorts = [['cd-waist', '搂腰', '🫂 搂腰散步'], ['cd-arm', '挽手', '💕 挽手散步'], ['cd-rooms', '进楼', '🏢 进楼参观'], ['cd-mapoff', '地图', '🗺 官方地图']];
+    const shorts = [['cd-waist', '搂腰', '🫂 搂腰散步'], ['cd-arm', '挽手', '💕 挽手散步'], ['cd-rooms', '进楼', '🏢 进楼参观'], ['cd-mapoff', '地图', '🗺 官方地图'], ['cd-run', '跑', '🏃 跑步'], ['cd-bike', '车', '🚴 骑单车']];
     shorts.forEach(([id, sh, full]) => { const b = $(id); if (b) b.textContent = land ? sh : full; });
     const mm = findMiniMap();
     if (mm) mm.classList.toggle('land-map-shrink', land);
@@ -286,6 +289,15 @@
     showToast(on ? '下雨了，路面与空气都变得湿漉漉的' : '雨停了');
     // 若开着情侣模式，雨天也可以一起撑伞（保持简单，不额外加伞模型）
   });
+
+  // —— 跑步 / 骑车 ——
+  $('cd-run').addEventListener('click', () => { api.setRun(!api.getRun()); showToast(api.getRun() ? '🏃 跑步模式：速度翻倍' : '🚶 走路模式'); });
+  $('cd-bike').addEventListener('click', () => {
+    const on = api.toggleBike();
+    if (on === true) showToast('🚴 骑上青桔共享单车（按住前进键走，A / D 转向；再点一次下车）');
+    else if (on === false) showToast('🚶 已下车');
+  });
+
 
   $('cd-m').addEventListener('click', () => {
     api.setGender('m');
@@ -428,7 +440,7 @@
   window.addEventListener('keydown', e => {
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-    if (['KeyX', 'KeyJ', 'KeyV', 'KeyB', 'KeyQ', 'KeyC', 'Digit4', 'Digit5', 'Digit6'].includes(e.code)) {
+    if (['KeyX', 'KeyJ', 'KeyV', 'KeyQ', 'KeyC', 'Digit4', 'Digit5', 'Digit6'].includes(e.code)) {
       e.stopImmediatePropagation(); e.preventDefault(); return;
     }
   }, true);
@@ -461,6 +473,9 @@
     const cm = $('cd-m'), cf = $('cd-f');
     if (cm) cm.textContent = window.__cdLandCompact ? '👦 男1.85m' : '👦 男生 1.85m';
     if (cf) cf.textContent = window.__cdLandCompact ? '👧 女1.65m' : '👧 女生 1.65m';
+    const rb = $('cd-run'), bb = $('cd-bike');
+    if (rb && api.getRun) { const on = api.getRun(); rb.classList.toggle('cd-on', on); rb.textContent = window.__cdLandCompact ? '跑' : (on ? '🏃 跑步中' : '🏃 跑步'); }
+    if (bb && api.isBike) { const on = api.isBike(); bb.classList.toggle('cd-on', on); bb.textContent = window.__cdLandCompact ? (on ? '下车' : '车') : (on ? '🚴 下车' : '🚴 骑单车'); }
     const st = C.state();
     const hidden = st.cQ;
     root.classList.toggle('cd-hide', hidden);
