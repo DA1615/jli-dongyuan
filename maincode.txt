@@ -6210,6 +6210,32 @@ window.__C.api.mapAudit = function () {
   } catch (e) { return { err: String(e) }; }
 };
 
+window.__C.api.deepAudit = function () {
+  let out = { landmarkBad: [], bldOverlap: [], roomErr: [], preErr: null };
+  try {
+    for (let i = 0; i < hB.length; i++) {
+      try {
+        fB(i, 1, true);
+        let p = aA.root.position, gy = yB(p.x, p.z);
+        if (Math.abs(p.y - gy) > 0.3 || ZE(p.x, p.z)) out.landmarkBad.push({ i, name: hB[i][0], x: +p.x.toFixed(1), z: +p.z.toFixed(1), dy: +(p.y - gy).toFixed(2), blocked: ZE(p.x, p.z) });
+      } catch (e) { out.landmarkBad.push({ i, err: String(e) }); }
+    }
+    for (let i = 0; i < dk.length; i++) for (let j = i + 1; j < dk.length; j++) {
+      let a = dk[i], b = dk[j];
+      if (!a.w || !b.w) continue;
+      let ox = (a.w + b.w) / 2 - Math.abs(a.x - b.x), oz = (a.d + b.d) / 2 - Math.abs(a.z - b.z);
+      if (ox > 2 && oz > 2 && a.name && b.name) out.bldOverlap.push({ a: a.name, b: b.name, ox: +ox.toFixed(1), oz: +oz.toFixed(1) });
+    }
+    for (let b of dk) {
+      if (!b.name) continue;
+      try { let k = __buildRoom(b.name, __dkType(b.name) || 'class', b.name); if (!k) out.roomErr.push([b.name, 'no room']); }
+      catch (e) { out.roomErr.push([b.name, String(e)]); }
+    }
+    out.preErr = window.__preErr || null;
+  } catch (e) { out.fatal = String(e); }
+  return out;
+};
+
 
 window.__cdSanitize = function () {
   try {
