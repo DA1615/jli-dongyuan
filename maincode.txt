@@ -4384,15 +4384,21 @@ function __umbStep() {
   if (coupleOn) {
     __cumb.visible = true;
     let ax = aA.root.position.x, az = aA.root.position.z, px = P.root.position.x, pz = P.root.position.z;
-    let uy = __A._pairYaw === undefined ? eQ : __A._pairYaw;
-    let ux = Math.cos(uy), uz = -Math.sin(uy);
-    // 伞柄落在男生靠女生一侧的手上（不是浮在两人正中），伞面刚好盖住两人
-    let holder = aA.kind === 'f' ? P : aA;
-    let hp = holder.root.position;
-    let handX = hp.x + ux * 0.22, handZ = hp.z + uz * 0.22;
-    __cumb.position.set(handX, hp.y + 1.26, handZ);
-    __cumb.rotation.y = eQ; __cumb.rotation.z = 0.06;
-    __cumb.scale.setScalar(1.32);
+    if (SB) {
+      // 并排骑车：伞居中于两车，伞沿刚好盖住两人头顶，伞柄落在中间牵手处
+      let mx = (ax + px) / 2, mz = (az + pz) / 2;
+      __cumb.position.set(mx, Math.max(aA.root.position.y, P.root.position.y) + 0.88, mz);
+      __cumb.rotation.y = eQ; __cumb.rotation.z = 0.03;
+      __cumb.scale.setScalar(1.85);
+    } else {
+      let uy = __A._pairYaw === undefined ? eQ : __A._pairYaw;
+      let ux = Math.cos(uy), uz = -Math.sin(uy);
+      let holder = aA.kind === 'f' ? P : aA;
+      let hp = holder.root.position;
+      __cumb.position.set(hp.x + ux * 0.22, hp.y + 1.26, hp.z + uz * 0.22);
+      __cumb.rotation.y = eQ; __cumb.rotation.z = 0.06;
+      __cumb.scale.setScalar(1.32);
+    }
   } else {
     __cumb.visible = false;
   }
@@ -4964,6 +4970,7 @@ function __partnerStep(dt) {
   if (__A.hug && (AQ.KeyW || AQ.KeyS || AQ.KeyA || AQ.KeyD)) __A.hug = false;
 
   if (__A.hug) {
+    if (SB) { try { di(); } catch (e) {} }
     __fakeArms();
     for (let fa of [__fakeB, __fakeG1, __fakeG2]) __drawFakeArm(fa, [0,0,0],[0,0,0],[0,0,0], 0.1, false);
     __restoreAllRealArms();
@@ -5318,84 +5325,38 @@ function __bikeStep() {
     return;
   }
   try {
-    // 男主单车对齐到 __partnerStep 算出的左侧位置
-    let mb = ek[aA.id];
-    mb.root.visible = true;
-    mb.root.position.copy(aA.root.position);
-    mb.root.rotation.y = kB;
-    for (let w of mb.wheels) w.rotation.x = -ZM / .345;
-    // 女主单车与骑姿（临时借用 ek[1] 让 Cd 用 id=1 的参数解算，完事还原）
-    let saved = ek[1]; ek[1] = __girl._bike;
-    try { Cd(P, kB); } finally { ek[1] = saved; }
-    // 两人中间牵手：男右手 + 女左手，肩→肘→共同握点
+    let boyBike = ek[__boy.id], girlBike = __girl._bike;
+    for (let b of ek) if (b !== boyBike && b !== girlBike) b.root.visible = false;
+    const place = (ch, bike) => {
+      bike.root.visible = true;
+      bike.root.position.copy(ch.root.position);
+      bike.root.rotation.y = kB;
+      for (let w of bike.wheels) w.rotation.x = -ZM / .345;
+    };
+    place(__boy, boyBike);
+    place(__girl, girlBike);
+    Cd(__boy, kB);
+    let saved = ek[1]; ek[1] = girlBike;
+    try { Cd(__girl, kB); } finally { ek[1] = saved; }
+    // 两人中间牵手：男右手 + 女左手
     __fakeArms();
-    let boy = aA.kind === 'f' ? P : aA, girl = aA.kind === 'f' ? aA : P;
-    boy.root.updateMatrixWorld(true); girl.root.updateMatrixWorld(true);
+    __boy.root.updateMatrixWorld(true); __girl.root.updateMatrixWorld(true);
     let uy = __A._pairYaw === undefined ? eQ : __A._pairYaw;
     let ux = Math.cos(uy), uz = -Math.sin(uy);
     let fx = -Math.sin(kB), fz = -Math.cos(kB);
-    let bp = boy.root.position, gp = girl.root.position;
+    let bp = __boy.root.position, gp = __girl.root.position;
     let hand = [(bp.x + gp.x) / 2 + fx * 0.30, Math.max(bp.y, gp.y) + 1.22, (bp.z + gp.z) / 2 + fz * 0.30];
-    let bS = __shoulderW(boy, 1), gS = __shoulderW(girl, -1);
+    let bS = __shoulderW(__boy, 1), gS = __shoulderW(__girl, -1);
     if (bS && gS) {
       let bE = [bS[0] + ux * 0.16 + fx * 0.12, bS[1] - 0.04, bS[2] + uz * 0.16 + fz * 0.12];
       let gE = [gS[0] - ux * 0.16 + fx * 0.12, gS[1] - 0.04, gS[2] - uz * 0.16 + fz * 0.12];
-      __setRealArmVisible(boy, 1, false);
-      __setRealArmVisible(girl, -1, false);
+      __setRealArmVisible(__boy, 1, false);
+      __setRealArmVisible(__girl, -1, false);
       __drawFakeArm(__fakeB, bS, bE, hand, 0.115, true);
       __drawFakeArm(__fakeG1, gS, gE, hand, 0.105, true);
       __drawFakeArm(__fakeG2, [0,0,0],[0,0,0],[0,0,0], 0.1, false);
     }
   } catch (e) { __A._bikeErr = String(e); }
-}
-function __roadFix() {
-  if (window.__roadDone) return; window.__roadDone = true;
-  try {
-    const y0 = yB(0, 84), cx = 0, cz = 84, rx = 90, ry = 52, RD = 9.5;
-    const mA = __im(0x6f777f), mE = __im(0xe9ecea), mY = __im(0xffd24a), mC = __im(0x565d66);
-    const add = (w, h, d, x, y, z, ang, mat) => {
-      let m = new nQ(new aC(w, h, d), mat);
-      m.position.set(x, y, z); m.rotation.y = ang || 0; XQ.add(m); return m;
-    };
-    // 四条放射路（y 略低于环路，交叉口由环路统一盖住，不产生双色叠压）
-    let arms = [
-      { x: 0, z1: -200, z2: cz - ry, along: 'z' },
-      { x: 0, z1: cz + ry, z2: cz + ry + 16, along: 'z' },
-      { z: 84, x1: -300, x2: cx - rx, along: 'x' },
-      { z: 84, x1: cx + rx, x2: 300, along: 'x' },
-    ];
-    for (let a of arms) {
-      if (a.along === 'z') {
-        let len = a.z2 - a.z1, mz = (a.z1 + a.z2) / 2;
-        add(RD + 1.0, 0.05, len, a.x, y0 + 0.10, mz, 0, mC);
-        add(RD, 0.05, len, a.x, y0 + 0.11, mz, 0, mA);
-        for (let s of [-1, 1]) add(0.36, 0.07, len, a.x + s * (RD / 2 - 0.35), y0 + 0.15, mz, 0, mE);
-        for (let z = a.z1 + 2; z < a.z2 - 2; z += 5) add(0.45, 0.08, 3.2, a.x, y0 + 0.15, z, 0, mY);
-      } else {
-        let len = a.x2 - a.x1, mx = (a.x1 + a.x2) / 2;
-        add(len, 0.05, RD + 1.0, mx, y0 + 0.10, a.z, 0, mC);
-        add(len, 0.05, RD, mx, y0 + 0.11, a.z, 0, mA);
-        for (let s of [-1, 1]) add(len, 0.06, 0.22, mx, y0 + 0.15, a.z + s * (RD / 2 - 0.35), 0, mE);
-        for (let x = a.x1 + 2; x < a.x2 - 2; x += 5) add(2.6, 0.06, 0.16, x, y0 + 0.15, a.z, 0, mY);
-      }
-    }
-    // 图书馆外圈闭合环形马路（96 段相接成椭圆）
-    const N = 96;
-    for (let i = 0; i < N; i++) {
-      let t = i / N * Math.PI * 2, t2 = (i + 1) / N * Math.PI * 2;
-      let x1 = cx + rx * Math.cos(t), z1 = cz + ry * Math.sin(t);
-      let x2 = cx + rx * Math.cos(t2), z2 = cz + ry * Math.sin(t2);
-      let mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
-      let ang = Math.atan2(x2 - x1, z2 - z1), len = Math.hypot(x2 - x1, z2 - z1) * 1.15;
-      add(RD + 1.0, 0.05, len, mx, y0 + 0.12, mz, ang, mC);
-      add(RD, 0.05, len, mx, y0 + 0.13, mz, ang, mA);
-      let nr = Math.hypot(mx - cx, mz - cz) || 1, ux = (mx - cx) / nr, uz = (mz - cz) / nr;
-      for (let s of [-1, 1]) add(0.36, 0.07, len, mx + ux * s * (RD / 2 - 0.35), y0 + 0.16, mz + uz * s * (RD / 2 - 0.35), ang, mE);
-      if (Math.sin(t) > 0.25) { for (let sd of [-1, 1]) add(0.32, 0.95, len, mx + ux * sd * (RD / 2 + 0.15), y0 + 0.56, mz + uz * sd * (RD / 2 + 0.15), ang, mE); }
-      if (i % 2 === 0) add(0.45, 0.08, 3.2, mx, y0 + 0.16, mz, ang, mY);
-    }
-    __A._roadErr = null;
-  } catch (e) { __A._roadErr = String(e); }
 }
 function __preRender() {
   if (__A._lastCA === undefined) __A._lastCA = cA;
@@ -5766,6 +5727,7 @@ function __roomZE(B, A) {
 }
 
 function __enterRoom(key, type, name, near) {
+  __A._coupleBeforeRoom = { on: !!__A.couple, style: __A.coupleStyle };
   __setCouple(false);
   __A.hug = false;
   let R = __buildRoom(key, type, name);
@@ -5790,6 +5752,9 @@ function __exitRoom() {
   if (__publicLights) __publicLights.forEach(l => l.visible = false);
   let s = __A.roomSave;
   if (s) { lA = s.lA; HA = s.HA; eQ = kB = s.eQ; AB = s.AB; VE = s.VE; cA = s.cA; }
+  let cs = __A._coupleBeforeRoom;
+  if (cs && cs.on) { try { __setCouple(true); __A.coupleStyle = cs.style; } catch (e) {} }
+  __A._coupleBeforeRoom = null;
 }
 
 // 替换碰撞函数以支持室内
