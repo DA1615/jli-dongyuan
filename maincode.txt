@@ -5363,28 +5363,28 @@ function __roadNetFix() {
   try {
     if (typeof jM === 'undefined' || !jM.length) return;
     const y0 = yB(0, 84);
-    const mA = __im(0x6f777f), mE = __im(0xe9ecea), mY = __im(0xffd24a), mC = __im(0x565d66), mN = __im(0x8b9296);
+    const mA = __im(0x6f777f), mE = __im(0xe9ecea), mY = __im(0xffd24a), mC = __im(0x565d66), mN = __im(0xd8cbb9);
     const add = (geo, mat, x, y, z, ang) => { let m = new nQ(geo, mat); m.position.set(x, y, z); m.rotation.y = ang || 0; XQ.add(m); };
     const P = (q) => [q[0], -q[1] - 26.6667];
     for (let o of jM) {
-      if (!o.major) continue;   // 只统一主干道，保留原版米色步道与广场
-      let pts = o.path.map(P), w = o.w + 0.6;
-      let base = o.major ? mA : mN, edge = o.major ? mC : mC;
+      let pts = o.path.map(P), w = o.w + (o.major ? 0.6 : 0.3);
+      let yy = o.major ? 0.10 : 0.075;
+      let base = o.major ? mA : mN, edge = o.major ? mC : mN;
       for (let i = 0; i < pts.length - 1; i++) {
         let [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
         let dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
         if (len < .05) continue;
         let mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, ang = Math.atan2(dx, dz);
-        add(new aC(w + 1.0, 0.05, len + 0.6), edge, mx, y0 + 0.09, mz, ang);
-        add(new aC(w, 0.05, len + 0.6), base, mx, y0 + 0.10, mz, ang);
+        add(new aC(w + 1.0, 0.05, len + 0.6), edge, mx, y0 + yy - 0.01, mz, ang);
+        add(new aC(w, 0.05, len + 0.6), base, mx, y0 + yy, mz, ang);
         if (o.major) {
           let nx = dz / len, nz = -dx / len;
-          for (let s of [-1, 1]) add(new aC(0.24, 0.06, len + 0.4), mE, mx + nx * s * (w / 2 - 0.3), y0 + 0.14, mz + nz * s * (w / 2 - 0.3), ang);
-          for (let t = 1.5; t < len - 1.5; t += 5) add(new aC(0.20, 0.06, 2.6), mY, x1 + dx * (t / len), y0 + 0.14, z1 + dz * (t / len), ang);
+          for (let s of [-1, 1]) add(new aC(0.24, 0.06, len + 0.4), mE, mx + nx * s * (w / 2 - 0.3), y0 + yy + 0.04, mz + nz * s * (w / 2 - 0.3), ang);
+          for (let t = 1.5; t < len - 1.5; t += 5) add(new aC(0.20, 0.06, 2.6), mY, x1 + dx * (t / len), y0 + yy + 0.04, z1 + dz * (t / len), ang);
         }
       }
       // 每个折点/路口用同色圆盘圆滑融合，消除硬折角与两层路面叠压
-      for (let [x, z] of pts) add(new hC(w / 2, w / 2, 0.05, 20), base, x, y0 + 0.105, z, 0);
+      for (let [x, z] of pts) add(new hC(w / 2, w / 2, 0.05, 20), base, x, y0 + yy + 0.005, z, 0);
     }
     __A._roadNetErr = null;
   } catch (e) { __A._roadNetErr = String(e); }
