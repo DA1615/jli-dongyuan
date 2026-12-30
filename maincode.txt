@@ -5389,6 +5389,40 @@ function __roadNetFix() {
     __A._roadNetErr = null;
   } catch (e) { __A._roadNetErr = String(e); }
 }
+function __mapFixProps() {
+  if (window.__propsRuns > 4) return;
+  window.__propsRuns = (window.__propsRuns || 0) + 1;
+  try {
+    const P = q => [q[0], -q[1] - 26.6667];
+    const roads = jM.filter(o => o.major).map(o => ({ w: o.w, pts: o.path.map(P) }));
+    function distRoad(x, z) {
+      let best = 1e9, bw = 0;
+      for (let o of roads) for (let i = 0; i < o.pts.length - 1; i++) {
+        let [x1,z1] = o.pts[i], [x2,z2] = o.pts[i+1];
+        let dx = x2-x1, dz = z2-z1, l2 = dx*dx+dz*dz; if (l2 < 1e-6) continue;
+        let t = Math.max(0, Math.min(1, ((x-x1)*dx+(z-z1)*dz)/l2));
+        let d = Math.hypot(x-(x1+t*dx), z-(z1+t*dz));
+        if (d < best) { best = d; bw = o.w; }
+      }
+      return { d: best, w: bw };
+    }
+    let removed = 0;
+    XQ.updateMatrixWorld(true);
+    XQ.traverse(o => {
+      if (!o.isMesh || !o.geometry || !o.visible) return;
+      let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      let bb = g.boundingBox; if (!bb) return;
+      let c = bb.getCenter(eB()).applyMatrix4(o.matrixWorld);
+      let sz = bb.getSize(eB());
+      let sx = Math.abs(sz.x * o.scale.x), sy = Math.abs(sz.y * o.scale.y), szz = Math.abs(sz.z * o.scale.z);
+      if (sy > 1.2 && sy < 10 && Math.max(sx, szz) < 5 && c.y > -2 && c.y < 12) {
+        let r = distRoad(c.x, c.z);
+        if (r.d < r.w / 2 + 0.3) { o.visible = false; removed++; }
+      }
+    });
+    __A._propsRemoved = removed;
+  } catch (e) { __A._propsErr = String(e); }
+}
 function __preRender() {
   if (__A._lastCA === undefined) __A._lastCA = cA;
   if (cA !== __A._lastCA) {
@@ -5407,7 +5441,9 @@ function __preRender() {
     try { __crossFix(); } catch (e) {}
     try { __roadFix(); } catch (e) {}
     try { __roadNetFix(); } catch (e) {}
+
   }
+  try { __mapFixProps(); } catch (e) {}
   __syncGenderActor();
   __policeGirl();
   if (window.__cdSanitize) { try { window.__cdSanitize(); } catch (e) {} }
@@ -6122,6 +6158,56 @@ window.__C.api.roadTexInfo = function () {
 window.__C.api.roadNetInfo = function () {
   try { return JSON.stringify(jM.map(o => ({ w: o.w, major: o.major, n: o.path.length, pts: o.path }))); }
   catch (e) { return JSON.stringify({ err: String(e) }); }
+};
+
+window.__C.api.mapAudit = function () {
+  try {
+    const P = q => [q[0], -q[1] - 26.6667];
+    const roads = jM.map(o => ({ w: o.w, major: o.major, pts: o.path.map(P) }));
+    function distRoad(x, z, majorOnly) {
+      let best = 1e9, bw = 0;
+      for (let o of roads) {
+        if (majorOnly && !o.major) continue;
+        for (let i = 0; i < o.pts.length - 1; i++) {
+          let [x1,z1] = o.pts[i], [x2,z2] = o.pts[i+1];
+          let dx = x2-x1, dz = z2-z1, l2 = dx*dx+dz*dz; if (l2 < 1e-6) continue;
+          let t = Math.max(0, Math.min(1, ((x-x1)*dx+(z-z1)*dz)/l2));
+          let d = Math.hypot(x - (x1+t*dx), z - (z1+t*dz));
+          if (d < best) { best = d; bw = o.w; }
+        }
+      }
+      return { d: best, w: bw };
+    }
+    // 1) 建筑压主干道
+    let bldHit = [];
+    for (let b of dk) {
+      let r = distRoad(b.x, b.z, true);
+      let rad = Math.min(b.w, b.d) / 2;
+      if (r.d < r.w / 2 + rad * 0.55) bldHit.push({ name: b.name, x: b.x, z: b.z, d: +r.d.toFixed(1), w: r.w, rad: +rad.toFixed(1) });
+    }
+    // 2) 小物体压路 / 悬空 / 沉地
+    let onRoad = [], floaters = [], sunk = [], total = 0;
+    XQ.updateMatrixWorld(true);
+    XQ.traverse(o => {
+      if (!o.isMesh || !o.geometry || !o.visible) return;
+      total++;
+      let g = o.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      let bb = g.boundingBox; if (!bb) return;
+      let c = bb.getCenter(eB()).applyMatrix4(o.matrixWorld);
+      let sz = bb.getSize(eB());
+      let sx = Math.abs(sz.x * o.scale.x), sy = Math.abs(sz.y * o.scale.y), szz = Math.abs(sz.z * o.scale.z);
+      if (sy > 1.2 && sy < 10 && Math.max(sx, szz) < 5 && c.y > -2 && c.y < 12) {
+        let r = distRoad(c.x, c.z, true);
+        if (r.d < r.w / 2 + 0.3) onRoad.push({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), y: +c.y.toFixed(1), d: +r.d.toFixed(1), w: r.w, sx: +sx.toFixed(1), sy: +sy.toFixed(1) });
+      }
+      let gy = yB(c.x, c.z);
+      let bminY = bb.min.y * o.scale.y + c.y - sy / 2, bmaxY = c.y + sy / 2;
+      if (bminY > gy + 1.2 && bminY < 14 && sy < 10) floaters.push({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), minY: +bminY.toFixed(1), gy: +gy.toFixed(1) });
+      if (bmaxY < gy - 1.0 && sy > 1) sunk.push({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), maxY: +bmaxY.toFixed(1), gy: +gy.toFixed(1) });
+    });
+    return { total, bldHit: bldHit.slice(0, 40), onRoadCount: onRoad.length, onRoad: onRoad.slice(0, 40), floaterCount: floaters.length, floaters: floaters.slice(0, 30), sunkCount: sunk.length, sunk: sunk.slice(0, 20) };
+  } catch (e) { return { err: String(e) }; }
 };
 
 
