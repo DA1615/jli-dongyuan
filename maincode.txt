@@ -5678,7 +5678,7 @@ function __rebuildGround() {
       if (bad) { skippedSegs++; continue; }      // 穿楼的路段不铺
       segs.push({x1,z1,x2,z2,dx,dz,len,w:o.w,major:o.major,ang:Math.atan2(dx,dz)});
     }
-    window.__skippedSegs = skippedSegs;
+    window.__skippedSegs = skippedSegs; window.__cleanSegs = segs;
     function nearOther(x, z, selfIdx) {
       let dmin = 1e9, bw = 0;
       for (let i = 0; i < segs.length; i++) {
@@ -6890,6 +6890,29 @@ window.__C.api.deepCheck2 = function () {
     for (let [zx,zz] of zw) { let hit = 0; for (let [tx,tz] of treePts) if (Math.abs(tx-zx)<4 && Math.abs(tz-zz)<4) hit++; if (hit) out.treeOnZebra.push([+zx.toFixed(1), +zz.toFixed(1), hit]); }
     out.trunkOnRoad = treePts.length;
     out.border = { zebras: zw.length };
+  } catch (e) { out.err = String(e); }
+  return out;
+};
+
+window.__C.api.deepCheck3 = function () {
+  let out = { inWater: [], deadEnds: [] };
+  try {
+    let c2 = tM.getContext('2d');
+    function waterAt(x, z) {
+      let px = Math.round((x + 490) / 853.3333 * tM.width), py = Math.round((413.3333 - z) / 853.3333 * tM.height);
+      if (px < 0 || py < 0 || px >= tM.width || py >= tM.height) return false;
+      let d = c2.getImageData(px, py, 1, 1).data;
+      return (d[2] > d[0] * 1.12 && d[2] > d[1] * 1.05);
+    }
+    const P = q => [q[0], -q[1] - 26.6667];
+    let root = XQ; while (root.parent) root = root.parent;
+    // 用我们铺的路（48 段）检查
+    let segs = (window.__cleanSegs || []);
+    for (let g of segs) {
+      let hits = 0;
+      for (let t = 2; t < g.len; t += 4) if (waterAt(g.x1 + g.dx*t/g.len, g.z1 + g.dz*t/g.len)) hits++;
+      if (hits) out.inWater.push({ x: +((g.x1+g.x2)/2).toFixed(0), z: +((g.z1+g.z2)/2).toFixed(0), w: g.w, hits });
+    }
   } catch (e) { out.err = String(e); }
   return out;
 };
