@@ -5730,7 +5730,40 @@ function __rebuildGround() {
         for (let b = -2; b <= 2; b++) add(new aC(g.w - 0.9, 0.008, 0.34), mW, sx + g.dx/g.len*b*0.82, y0 + 0.022, sz + g.dz/g.len*b*0.82, g.ang);
       }
     }
-    window.__cleanStats = { segs: segs.length, crosswalks: zwDone.length };
+    // 把互相 ≤16m 的断头端点用短接路段连起来，减少断头
+    let deadEnds = [];
+    for (let i = 0; i < segs.length; i++) for (let e of [[segs[i].x1,segs[i].z1],[segs[i].x2,segs[i].z2]]) {
+      let best = 1e9;
+      for (let j = 0; j < segs.length; j++) {
+        if (j === i) continue;
+        let g = segs[j], l2 = g.len*g.len;
+        let t = Math.max(0, Math.min(1, ((e[0]-g.x1)*g.dx+(e[1]-g.z1)*g.dz)/l2));
+        let d = Math.hypot(e[0]-(g.x1+t*g.dx), e[1]-(g.z1+t*g.dz));
+        if (d < best) best = d;
+      }
+      if (best > 6) deadEnds.push(e);
+    }
+    let usedD = {}, linkN = 0;
+    for (let a = 0; a < deadEnds.length; a++) {
+      if (usedD[a]) continue;
+      let bj = -1, bd = 16.5;
+      for (let b = a+1; b < deadEnds.length; b++) {
+        if (usedD[b]) continue;
+        let d = Math.hypot(deadEnds[a][0]-deadEnds[b][0], deadEnds[a][1]-deadEnds[b][1]);
+        if (d <= 16.5 && d < bd) { bd = d; bj = b; }
+      }
+      if (bj >= 0) {
+        usedD[a] = usedD[bj] = 1;
+        let [x1,z1] = deadEnds[a], [x2,z2] = deadEnds[bj];
+        let dx = x2-x1, dz = z2-z1, ln = Math.hypot(dx,dz), ang = Math.atan2(dx,dz);
+        add(new aC(3.4, 0.016, ln + 1.6), mA, (x1+x2)/2, y0 + 0.010, (z1+z2)/2, ang);
+        add(new hC(1.7, 1.7, 0.016, 20), mA, x1, y0 + 0.010, z1);
+        add(new hC(1.7, 1.7, 0.016, 20), mA, x2, y0 + 0.010, z2);
+        linkN++;
+      }
+    }
+    window.__deadLinks = linkN;
+    window.__cleanStats = { segs: segs.length, crosswalks: zwDone.length, deadLinks: linkN };
   } catch (e) { window.__cleanErr = String(e); }
 }
 function __preRender() {
