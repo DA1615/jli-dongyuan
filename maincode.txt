@@ -5384,7 +5384,7 @@ function __roadNetFix() {
   try {
     if (typeof jM === 'undefined' || !jM.length) return;
     const y0 = yB(0, 84);
-    const mA = __im(0x6f777f), mE = __im(0xe9ecea), mY = __im(0xffd24a), mC = __im(0x565d66), mN = __im(0xd8cbb9);
+    const mA = __im(0x6b7278), mE = __im(0xd2d6d2), mY = __im(0xe2c370), mC = __im(0x5a6066), mN = __im(0xd4c9b7);
     const add = (geo, mat, x, y, z, ang) => { let m = new nQ(geo, mat); m.position.set(x, y, z); m.rotation.y = ang || 0; XQ.add(m); };
     const P = (q) => [q[0], -q[1] - 26.6667];
     for (let o of jM) {
@@ -5451,7 +5451,7 @@ function __crosswalks() {
     const maj = jM.filter(o => o.major).map(o => ({ w: o.w, pts: o.path.map(P) }));
     const min = [];
     for (let o of jM) if (!o.major) { let q = o.path.map(P); for (let i = 0; i < q.length - 1; i++) { let [x1,z1]=q[i],[x2,z2]=q[i+1], L=Math.hypot(x2-x1,z2-z1); for (let d=0; d<=L; d+=2) min.push([x1+(x2-x1)*d/Math.max(L,1), z1+(z2-z1)*d/Math.max(L,1)]); } }
-    const y0 = yB(0, 84), mW = __im(0xf2f4f2);
+    const y0 = yB(0, 84), mW = __im(0xd6dad5);
     const add = (geo, x, y, z, ang) => { let m = new nQ(geo, mW); m.position.set(x, y, z); m.rotation.y = ang; XQ.add(m); };
     const used = [];
     for (let [px, pz] of min) {
@@ -5468,7 +5468,7 @@ function __crosswalks() {
           if (used.some(u => u.i === i && Math.abs(u.t - t) * len < 7)) continue;
           used.push({ i, t });
           for (let b = -2; b <= 2; b++) {
-            add(new aC(o.w - 1.0, .008, .40), qx + dx / len * b * .85, y0 + .03, qz + dz / len * b * .85, ang);
+            add(new aC(o.w - 1.0, .008, .34), qx + dx / len * b * .85, y0 + .03, qz + dz / len * b * .85, ang);
           }
           found = true; break;
         }
@@ -5476,6 +5476,142 @@ function __crosswalks() {
     }
     __A._crosswalks = used.length; window.__crossCount = used.length;
   } catch (e) { __A._crossErr = String(e); window.__crossErr = String(e); }
+}
+function __carveTrees() {
+  if (window.__carveDone) return; window.__carveDone = true;
+  try {
+    const P = q => [q[0], -q[1] - 26.6667];
+    const maj = jM.filter(o => o.major).map(o => ({ w: o.w, pts: o.path.map(P) }));
+    function nearRoad(x, z) {
+      let best = 1e9, bw = 0;
+      for (let o of maj) for (let i = 0; i < o.pts.length - 1; i++) {
+        let [x1,z1]=o.pts[i], [x2,z2]=o.pts[i+1], dx=x2-x1, dz=z2-z1, l2=dx*dx+dz*dz; if(l2<1e-6) continue;
+        let t=Math.max(0,Math.min(1,((x-x1)*dx+(z-z1)*dz)/l2));
+        let d=Math.hypot(x-(x1+t*dx), z-(z1+t*dz));
+        if (d<best) { best=d; bw=o.w; }
+      }
+      return best < bw/2 + 0.4;
+    }
+    const bld = dk.filter(b => b.w > 4 && b.d > 4 && b.w < 200 && b.d < 200).map(b => ({x:b.x,z:b.z,hw:b.w/2-0.4,hd:b.d/2-0.4}));
+    function inBld(x, z) { for (let b of bld) if (Math.abs(x-b.x)<b.hw && Math.abs(z-b.z)<b.hd) return true; return false; }
+    let r = XQ; while (r.parent) r = r.parent;
+    let total = 0, removed = 0, samples = [], fol = 0, high = 0, colSamples = [], nearC = 0, inC = 0;
+    for (let o of r.children) {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.color || !o.geometry.index) continue;
+      let g = o.geometry, pos = g.attributes.position, col = g.attributes.color, idx = g.index;
+      if (pos.count !== 5118 || idx.count !== 25560) continue;
+      o.updateMatrixWorld(true);
+      let kept = [];
+      for (let t = 0; t < idx.count; t += 3) {
+        let a=idx.getX(t), b=idx.getX(t+1), c=idx.getX(t+2);
+        let cx=(pos.getX(a)+pos.getX(b)+pos.getX(c))/3, cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3, cz=(pos.getZ(a)+pos.getZ(b)+pos.getZ(c))/3;
+        let v = eB(cx,cy,cz).applyMatrix4(o.matrixWorld);
+        total++;
+        let R=(col.getX(a)+col.getX(b)+col.getX(c))/3, G=(col.getY(a)+col.getY(b)+col.getY(c))/3, B=(col.getZ(a)+col.getZ(b)+col.getZ(c))/3;
+        let isFoliage = (G > B*1.20 && R > B*1.05 && G > R*0.80) || (R > B*1.55 && G > B*1.15);
+        if (isFoliage) fol++;
+        if (v.y > yB(v.x,v.z)+1.4) high++;
+        if (nearRoad(v.x,v.z)) nearC++;
+        if (inBld(v.x,v.z)) inC++;
+        if (colSamples.length < 8 && v.y > yB(v.x,v.z)+1.0) colSamples.push([+v.x.toFixed(0),+v.y.toFixed(1),+v.z.toFixed(0),+R.toFixed(2),+G.toFixed(2),+B.toFixed(2)]);
+        let hit = isFoliage && v.y > yB(v.x,v.z) + 1.4 && (nearRoad(v.x,v.z) || inBld(v.x,v.z));
+        if (hit) {
+          removed++;
+          if (samples.length < 10) samples.push([+v.x.toFixed(1),+v.y.toFixed(1),+v.z.toFixed(1),+R.toFixed(2),+G.toFixed(2),+B.toFixed(2)]);
+          if (window.__carveApply) continue;
+        }
+        kept.push(a,b,c);
+      }
+      if (window.__carveApply && kept.length < idx.count) {
+        let arr = new idx.array.constructor(kept);
+        g.setIndex(new idx.constructor(arr, 1));
+      }
+    }
+    window.__carveStats = { total, removed, fol, high, nearC, inC, applied: !!window.__carveApply, samples, colSamples };
+  } catch (e) { window.__carveErr = String(e); }
+}
+window.__treeAvoidApply = true;
+function __avoidTrees() {
+  if (window.__treeAvoidDone) return; window.__treeAvoidDone = true;
+  try {
+    const P = q => [q[0], -q[1] - 26.6667];
+    const maj = jM.map(o => ({ w: o.w, pts: o.path.map(P) }));
+    function roadDist(x, z) {
+      let best = 1e9, bw = 0;
+      for (let o of maj) for (let i = 0; i < o.pts.length - 1; i++) {
+        let [x1,z1]=o.pts[i], [x2,z2]=o.pts[i+1], dx=x2-x1, dz=z2-z1, l2=dx*dx+dz*dz; if(l2<1e-6) continue;
+        let t=Math.max(0,Math.min(1,((x-x1)*dx+(z-z1)*dz)/l2));
+        let d=Math.hypot(x-(x1+t*dx), z-(z1+t*dz));
+        if (d<best) { best=d; bw=o.w; }
+      }
+      return { d: best, w: bw };
+    }
+    const bld = dk.filter(b => b.w > 4 && b.d > 4 && b.w < 220 && b.d < 220).map(b => ({x:b.x,z:b.z,hw:b.w/2+2.0,hd:b.d/2+2.0}));
+    function inBld(x, z) { for (let b of bld) if (Math.abs(x-b.x)<b.hw && Math.abs(z-b.z)<b.hd) return true; return false; }
+    let root = XQ; while (root.parent) root = root.parent;
+    let arr = root.children.filter(o => o.isInstancedMesh);
+    let M = new (root.matrixWorld.constructor)();
+    // 1) 找出树木实例组（实例颜色绿或秋橙占比显著）
+    let treeIdx = new Set();
+    for (let i = 0; i < arr.length; i++) {
+      let ic = arr[i].instanceColor; if (!ic) continue;
+      let g = 0, o = 0, n = Math.min(ic.count, 300);
+      for (let k = 0; k < n; k++) {
+        let R=ic.getX(k), G=ic.getY(k), B=ic.getZ(k);
+        if (G>R*1.08 && G>B*1.15) g++;
+        if (R>B*1.6 && G>B*1.2 && R>.35) o++;
+      }
+      if (g > n*0.05 || o > n*0.05) treeIdx.add(i);
+    }
+    // 2) 收集树冠中压路/穿楼的实例位置
+    let killPts = [], killGrid = new Set(), crownKill = 0;
+    const gkey = (x,z) => Math.floor(x/3)+','+Math.floor(z/3);
+    for (let i of treeIdx) {
+      let o = arr[i];
+      for (let k = 0; k < o.count; k++) {
+        o.getMatrixAt(k, M);
+        let x=M.elements[12], y=M.elements[13], z=M.elements[14];
+        if (y < 0.3 || y > 16) continue;
+        let r = roadDist(x, z);
+        if (r.d < r.w / 2 + 3.0 || inBld(x, z)) { killPts.push([x,z]); killGrid.add(gkey(x,z)); crownKill++; }
+      }
+    }
+    // 3) 在所有树相关组（含树干色）中，删掉压路/穿楼或与上述树冠同位的实例
+    let removed = 0, groupsTouched = 0;
+    for (let i = 0; i < arr.length; i++) {
+      let o = arr[i], changed = false;
+      let isTreeGroup = treeIdx.has(i);
+      // 非树冠组仅当实例靠近某个被删树冠（树干）才处理
+      for (let k = 0; k < o.count; k++) {
+        o.getMatrixAt(k, M);
+        let x=M.elements[12], y=M.elements[13], z=M.elements[14];
+        if (y < 0.2 || y > 16) continue;
+        let hit = false;
+        if (isTreeGroup) {
+          let r = roadDist(x, z);
+          hit = r.d < r.w / 2 + 3.0 || inBld(x, z);
+        }
+        if (!hit) {
+          let gx=Math.floor(x/3), gz=Math.floor(z/3);
+          outer: for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++) {
+            if (killGrid.has((gx+dx)+','+(gz+dz))) { hit = true; break outer; }
+          }
+        }
+        if (hit) {
+          if (window.__treeAvoidApply) {
+            M.elements[0]=M.elements[1]=M.elements[2]=0;
+            M.elements[4]=M.elements[5]=M.elements[6]=0;
+            M.elements[8]=M.elements[9]=M.elements[10]=0;
+            M.elements[12]=0; M.elements[13]=-9999; M.elements[14]=0;
+            o.setMatrixAt(k, M);
+          }
+          removed++; changed = true;
+        }
+      }
+      if (changed) { o.instanceMatrix.needsUpdate = true; groupsTouched++; }
+    }
+    window.__treeAvoidStats = { treeGroups: treeIdx.size, crownKill, removed, groupsTouched, applied: !!window.__treeAvoidApply };
+  } catch (e) { window.__treeAvoidErr = String(e); }
 }
 function __preRender() {
   if (__A._lastCA === undefined) __A._lastCA = cA;
@@ -5496,6 +5632,7 @@ function __preRender() {
     try { __roadFix(); } catch (e) {}
     try { __roadNetFix(); } catch (e) {}
     try { __crosswalks(); } catch (e) {}
+    try { __avoidTrees(); } catch (e) {}
 
   }
   try { __mapFixProps(); } catch (e) {}
@@ -6288,6 +6425,300 @@ window.__C.api.deepAudit = function () {
     }
     out.preErr = window.__preErr || null;
   } catch (e) { out.fatal = String(e); }
+  return out;
+};
+
+window.__C.api.treeAudit = function () {
+  let out = { groups: 0, samples: [], bigCrown: 0, byParent: {} };
+  try {
+    XQ.updateMatrixWorld(true);
+    XQ.traverse(o => {
+      if (!o.isMesh || !o.geometry || !o.visible) return;
+      let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      let bb = g.boundingBox; if (!bb) return;
+      let c = bb.getCenter(eB()).applyMatrix4(o.matrixWorld);
+      let sz = bb.getSize(eB());
+      let sx = Math.abs(sz.x*o.scale.x), sy = Math.abs(sz.y*o.scale.y), szz = Math.abs(sz.z*o.scale.z);
+      let col = null;
+      if (g.attributes.color) { let a=g.attributes.color, R=0,G=0,B=0,n=a.count; for(let k=0;k<n;k+=Math.max(1,Math.floor(n/12))){R+=a.getX(k);G+=a.getY(k);B+=a.getZ(k);} let m=Math.ceil(n/Math.max(1,Math.floor(n/12))); col=[R/m,G/m,B/m]; }
+      // 树冠特征：绿色或橙黄、宽度2~14、高度1.5~10
+      if (col && ((col[1] > col[0]*1.05 && col[1] > col[2]*1.1) || (col[0] > col[2]*1.5 && col[1] > col[2]*1.2 && col[0] > .3)) && sx > 2 && sx < 16 && sy > 1.2 && sy < 10 && c.y > 1 && c.y < 16) {
+        out.bigCrown++;
+        let pn = o.parent ? (o.parent.type + '#' + (o.parent.children||[]).length) : 'none';
+        out.byParent[pn] = (out.byParent[pn]||0)+1;
+        if (out.samples.length < 12) out.samples.push({x:+c.x.toFixed(1),z:+c.z.toFixed(1),y:+c.y.toFixed(1),sx:+sx.toFixed(1),sy:+sy.toFixed(1),sz:+szz.toFixed(1),col:col.map(v=>+v.toFixed(2)),pn});
+      }
+    });
+  } catch(e) { out.err = String(e); }
+  return out;
+};
+
+window.__C.api.meshStat = function () {
+  let buckets = {}, samples = [];
+  try {
+    XQ.updateMatrixWorld(true);
+    XQ.traverse(o => {
+      if (!o.isMesh || !o.geometry || !o.visible) return;
+      let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      let bb = g.boundingBox; if (!bb) return;
+      let c = bb.getCenter(eB()).applyMatrix4(o.matrixWorld), sz = bb.getSize(eB());
+      let sx = Math.abs(sz.x*o.scale.x), sy = Math.abs(sz.y*o.scale.y), szz = Math.abs(sz.z*o.scale.z);
+      let mc = o.material && o.material.color ? '#'+o.material.color.getHexString() : 'none';
+      let key = Math.round(sx)+'x'+Math.round(sy)+'x'+Math.round(szz)+' '+mc;
+      buckets[key] = (buckets[key]||0)+1;
+      if (sy>2 && sy<12 && sx>2 && sx<14 && samples.length<25) samples.push({x:+c.x.toFixed(1),z:+c.z.toFixed(1),y:+c.y.toFixed(1),sx:+sx.toFixed(1),sy:+sy.toFixed(1),sz:+szz.toFixed(1),mc,vcol:!!(g.attributes&&g.attributes.color),parent:(o.parent&&o.parent.type)||''});
+    });
+    let top = Object.entries(buckets).sort((a,b)=>b[1]-a[1]).slice(0,25);
+    return { top, samples };
+  } catch(e) { return {err:String(e)}; }
+};
+
+window.__C.api.bigMeshInfo = function () {
+  let out = [];
+  XQ.traverse(o => {
+    if (!o.isMesh || !o.geometry) return;
+    let g = o.geometry, pos = g.attributes.position;
+    if (!pos || pos.count < 5000) return;
+    let col = g.attributes.color, idx = g.index;
+    out.push({ posCount: pos.count, idxCount: idx ? idx.count : 0, hasColor: !!col,
+      maxX:+g.boundingSphere?.radius?.toFixed(1) || 0,
+      mat: o.material && o.material.type,
+      name: o.name || '' });
+  });
+  return out.slice(0, 20);
+};
+
+window.__C.api.sceneRoots = function () {
+  let r = XQ;
+  while (r.parent) r = r.parent;
+  return { type: r.type, name: r.name, children: (r.children||[]).map(c => ({type:c.type,name:c.name,n:(c.children||[]).length,pos:c.position.toArray().map(v=>+v.toFixed(1))})).slice(0,40) };
+};
+
+window.__C.api.colorMeshes = function () {
+  let r = XQ; while (r.parent) r = r.parent;
+  let list = [];
+  for (let c of r.children) {
+    if (c.isMesh && c.geometry && c.geometry.attributes && c.geometry.attributes.color) {
+      let g = c.geometry, pos = g.attributes.position;
+      let bb = g.boundingBox || (g.computeBoundingBox(), g.boundingBox);
+      list.push({ name: c.name, n: pos.count, idx: g.index ? g.index.count : 0, pos: c.position.toArray().map(v=>+v.toFixed(1)),
+        bbMin: bb.min.toArray().map(v=>+v.toFixed(1)), bbMax: bb.max.toArray().map(v=>+v.toFixed(1)), mat: c.material && c.material.type });
+    }
+  }
+  return { totalChildren: r.children.length, colorMeshes: list };
+};
+
+window.__C.api.greenStat = function () {
+  let r = XQ; while (r.parent) r = r.parent;
+  let count=0, samples=[], names={};
+  for (let o of r.children) {
+    if (!o.isMesh || !o.geometry) continue;
+    let mc = o.material && o.material.color;
+    if (!mc) continue;
+    let R=mc.r, G=mc.g, B=mc.b;
+    if (G>R*1.05 && G>B*1.1 || (R>B*1.5 && G>B*1.2 && R>.3)) {
+      count++;
+      let g=o.geometry; if(!g.boundingBox) g.computeBoundingBox();
+      let bb=g.boundingBox, sz=bb.getSize(eB());
+      names[o.name||'unnamed']=(names[o.name||'unnamed']||0)+1;
+      if (!o.name && samples.length<20) samples.push({name:o.name,pos:o.position.toArray().map(v=>+v.toFixed(1)),sx:+sz.x.toFixed(1),sy:+sz.y.toFixed(1),sz:+sz.z.toFixed(1),col:'#'+mc.getHexString(),mat:o.material.type,vcol:!!g.attributes.color});
+    }
+  }
+  return {count,names:Object.entries(names).sort((a,b)=>b[1]-a[1]).slice(0,15),samples};
+};
+
+window.__C.api.treeLikeStat = function () {
+  let root = XQ; while (root.parent) root = root.parent;
+  let out = [], n = 0;
+  for (let o of root.children) {
+    if (!o.isMesh || !o.geometry || !o.material || !o.material.color) continue;
+    let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (!g.boundingBox) continue;
+    let sz = g.boundingBox.getSize(eB());
+    let sx=Math.abs(sz.x*o.scale.x), sy=Math.abs(sz.y*o.scale.y), szz=Math.abs(sz.z*o.scale.z);
+    if (sy<1.2 || sy>12 || Math.max(sx,szz)>18 || Math.max(sx,szz)<1.2) continue;
+    let c=o.material.color, R=c.r,G=c.g,B=c.b;
+    if (!(G>R*1.05 && G>B*1.1) && !(R>B*1.5 && G>B*1.2 && R>.3)) continue;
+    n++;
+    if (out.length<25) out.push({x:+o.position.x.toFixed(1),y:+o.position.y.toFixed(1),z:+o.position.z.toFixed(1),sx:+sx.toFixed(1),sy:+sy.toFixed(1),sz:+szz.toFixed(1),col:'#'+c.getHexString(),name:o.name});
+  }
+  return {n,out};
+};
+
+window.__C.api.campusMeshStat = function () {
+  let root = XQ; while (root.parent) root = root.parent;
+  let out = [];
+  for (let o of root.children) {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) continue;
+    let pos = o.geometry.attributes.position, n = 0, hi = 0;
+    for (let i = 0; i < pos.count; i++) {
+      let x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+      if (Math.abs(x)<350 && Math.abs(z)<350) { n++; if (y>1.5 && y<15) hi++; }
+    }
+    if (n>50) out.push({ name:o.name, n, hi, total:pos.count, idx:o.geometry.index?o.geometry.index.count:0, col:!!o.geometry.attributes.color, mat:o.material&&o.material.type });
+  }
+  return out.sort((a,b)=>b.hi-a.hi).slice(0,15);
+};
+
+window.__C.api.typeStat = function () {
+  let root = XQ; while (root.parent) root = root.parent;
+  let byType = {}, big = [];
+  for (let o of root.children) {
+    byType[o.type] = (byType[o.type]||0)+1;
+    if (o.isInstancedMesh || o.isPoints || o.isSprite) big.push({type:o.type,n:o.count||0,name:o.name});
+  }
+  return {byType, special:big.slice(0,20)};
+};
+
+window.__C.api.instStat = function () {
+  let root = XQ; while (root.parent) root = root.parent;
+  let out = [];
+  let M = new (root.matrixWorld.constructor)();
+  for (let o of root.children) {
+    if (!o.isInstancedMesh) continue;
+    let c = o.material && o.material.color, col = c ? '#'+c.getHexString() : 'none';
+    let samp = [];
+    for (let i = 0; i < Math.min(o.count, 6); i++) {
+      o.getMatrixAt(i, M);
+      samp.push([+M.elements[12].toFixed(1), +M.elements[13].toFixed(1), +M.elements[14].toFixed(1)]);
+    }
+    out.push({ count:o.count, col, name:o.name, samp });
+  }
+  return out;
+};
+
+window.__C.api.crownInstStat = function () {
+  let root = XQ; while (root.parent) root = root.parent;
+  let M = new (root.matrixWorld.constructor)(), out = [];
+  for (let o of root.children) {
+    if (!o.isInstancedMesh || !o.geometry) continue;
+    let g=o.geometry; if(!g.boundingBox) g.computeBoundingBox(); if(!g.boundingBox) continue;
+    let sz=g.boundingBox.getSize(eB()), a=Math.min(sz.x,sz.y,sz.z), b=Math.max(sz.x,sz.y,sz.z);
+    if (a > 0.4 || b < 2 || b > 14) continue;
+    let samp=[];
+    for (let i=0;i<Math.min(o.count,5);i++){o.getMatrixAt(i,M);samp.push([+M.elements[12].toFixed(1),+M.elements[13].toFixed(1),+M.elements[14].toFixed(1)]);}
+    out.push({count:o.count,geo:[+sz.x.toFixed(1),+sz.y.toFixed(1),+sz.z.toFixed(1)],col:o.material&&o.material.color?'#'+o.material.color.getHexString():'none',vcol:!!g.attributes.color,samp});
+  }
+  return out;
+};
+
+window.__C.api.terrainProbe = function () {
+  let root = XQ; while (root.parent) root = root.parent;
+  let out = [];
+  for (let o of root.children) {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) continue;
+    let g = o.geometry, pos = g.attributes.position;
+    if (pos.count < 100000) continue;
+    if (!g.boundingBox) g.computeBoundingBox();
+    let bb = g.boundingBox;
+    let col = g.attributes.color, cs = [];
+    if (col) for (let i=0;i<Math.min(col.count,20000);i+=2000) cs.push([+col.getX(i).toFixed(2),+col.getY(i).toFixed(2),+col.getZ(i).toFixed(2)]);
+    out.push({name:o.name, n:pos.count, idx:g.index?g.index.count:0, bbMin:bb.min.toArray().map(v=>+v.toFixed(1)), bbMax:bb.max.toArray().map(v=>+v.toFixed(1)), pos:o.position.toArray(), scale:o.scale.toArray(), hasColor:!!col, colSamples:cs, mat:o.material&&o.material.type, opacity:o.material&&o.material.opacity});
+  }
+  return out;
+};
+
+window.__C.api.allGreenStat = function () {
+  let out = [], n = 0, byCol = {};
+  XQ.updateMatrixWorld(true);
+  XQ.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.visible) return;
+    let c = o.material && o.material.color; if (!c) return;
+    let R=c.r,G=c.g,B=c.b;
+    if (!(G>R*1.08 && G>B*1.15) && !(R>B*1.6 && G>B*1.2 && R>.35)) return;
+    let g = o.geometry; if(!g.boundingBox) g.computeBoundingBox(); if(!g.boundingBox) return;
+    let sz = g.boundingBox.getSize(eB());
+    let sx=Math.abs(sz.x*o.scale.x), sy=Math.abs(sz.y*o.scale.y), szz=Math.abs(sz.z*o.scale.z);
+    if (sy < 1.0 || sy > 14 || Math.max(sx,szz) > 20) return;
+    let ctr = g.boundingBox.getCenter(eB()).applyMatrix4(o.matrixWorld);
+    n++;
+    let h = '#'+c.getHexString(); byCol[h]=(byCol[h]||0)+1;
+    if (out.length<20) out.push({x:+ctr.x.toFixed(1),y:+ctr.y.toFixed(1),z:+ctr.z.toFixed(1),sx:+sx.toFixed(1),sy:+sy.toFixed(1),sz:+szz.toFixed(1),col:h,parent:o.parent&&(o.parent.name||o.parent.type)});
+  });
+  return {n, byCol:Object.entries(byCol).sort((a,b)=>b[1]-a[1]).slice(0,15), out};
+};
+
+window.__C.api.instColorStat = function () {
+  let root = XQ; while (root.parent) root = root.parent;
+  let M = new (root.matrixWorld.constructor)(), out = [];
+  for (let o of root.children) {
+    if (!o.isInstancedMesh || o.count < 200) continue;
+    let ic = o.instanceColor, g = o.geometry, cs = [];
+    if (ic) for (let i=0;i<Math.min(ic.count,5);i++) cs.push([+ic.getX(i).toFixed(2),+ic.getY(i).toFixed(2),+ic.getZ(i).toFixed(2)]);
+    let gcol = g.attributes.color ? [+g.attributes.color.getX(0).toFixed(2),+g.attributes.color.getY(0).toFixed(2),+g.attributes.color.getZ(0).toFixed(2)] : null;
+    let samp = [];
+    for (let i=0;i<Math.min(o.count,3);i++){o.getMatrixAt(i,M);samp.push([+M.elements[12].toFixed(0),+M.elements[13].toFixed(1),+M.elements[14].toFixed(0)]);}
+    out.push({count:o.count, instColor:!!ic, cs, gcol, samp, vscale:[+M.elements[0].toFixed(1),+M.elements[5].toFixed(1),+M.elements[10].toFixed(1)]});
+  }
+  return out.filter(x=>x.instColor||x.gcol).slice(0,25);
+};
+
+window.__C.api.groundProbe = function () {
+  let root = XQ; while (root.parent) root = root.parent;
+  let out = [];
+  for (let o of root.children) {
+    if (!o.isMesh && !o.isObject3D) continue;
+    if (Math.abs(o.position.z - 91.9) > 4) continue;
+    let g = o.geometry;
+    let info = { type:o.type, name:o.name, pos:o.position.toArray(), vis:o.visible };
+    if (g) {
+      if(!g.boundingBox) g.computeBoundingBox();
+      info.n = g.attributes.position ? g.attributes.position.count : 0;
+      info.idx = g.index ? g.index.count : 0;
+      info.bb = g.boundingBox ? [g.boundingBox.min.toArray().map(v=>+v.toFixed(0)), g.boundingBox.max.toArray().map(v=>+v.toFixed(0))] : null;
+      info.col = !!g.attributes.color;
+      info.mat = o.material && o.material.type;
+      info.shader = !!(o.material && o.material.onBeforeCompile && o.material.onBeforeCompile.toString().length > 100);
+    }
+    out.push(info);
+  }
+  return out;
+};
+
+window.__C.api.origGround = function (v) {
+  let root = XQ; while (root.parent) root = root.parent;
+  for (let o of root.children) {
+    if (o.isMesh && o.material && o.material.type === 'ShaderMaterial' && o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.count === 1617) {
+      o.visible = !!v; return true;
+    }
+  }
+  return false;
+};
+
+window.__C.api.toggleInst = function (v, from, to) {
+  let root = XQ; while (root.parent) root = root.parent;
+  let arr = root.children.filter(o => o.isInstancedMesh), n = 0;
+  for (let i = from || 0; i < Math.min(arr.length, to === undefined ? arr.length : to); i++) { arr[i].visible = !!v; n++; }
+  return { total: arr.length, changed: n };
+};
+
+window.__C.api.instRange = function (a, b) {
+  let root = XQ; while (root.parent) root = root.parent;
+  let arr = root.children.filter(o => o.isInstancedMesh), M = new (root.matrixWorld.constructor)(), out = [];
+  for (let i = a; i < Math.min(arr.length, b); i++) {
+    let o = arr[i], samp = [], cs = [];
+    for (let k = 0; k < Math.min(o.count, 3); k++) {
+      o.getMatrixAt(k, M);
+      samp.push([+M.elements[12].toFixed(1),+M.elements[13].toFixed(1),+M.elements[14].toFixed(1)]);
+      if (o.instanceColor) cs.push([+o.instanceColor.getX(k).toFixed(2),+o.instanceColor.getY(k).toFixed(2),+o.instanceColor.getZ(k).toFixed(2)]);
+    }
+    out.push({i, count:o.count, samp, cs});
+  }
+  return out;
+};
+
+window.__C.api.greenInstGroups = function () {
+  let root = XQ; while (root.parent) root = root.parent;
+  let arr = root.children.filter(o => o.isInstancedMesh), out = [];
+  for (let i = 0; i < arr.length; i++) {
+    let o = arr[i], ic = o.instanceColor; if (!ic) continue;
+    let green = 0, orange = 0, n = Math.min(ic.count, 300);
+    for (let k = 0; k < n; k++) {
+      let R=ic.getX(k), G=ic.getY(k), B=ic.getZ(k);
+      if (G>R*1.08 && G>B*1.15) green++;
+      if (R>B*1.6 && G>B*1.2 && R>.35) orange++;
+    }
+    if (green > n*0.05 || orange > n*0.05) out.push({i,count:o.count,green,orange,n});
+  }
   return out;
 };
 
