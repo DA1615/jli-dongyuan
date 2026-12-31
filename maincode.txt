@@ -5186,6 +5186,27 @@ function __buildHalls() {
       add(new aC(W + .9, .55, .5), mW, bx, y0 + H + .33, zF + .05);              // 门楣
       add(new aC(1.5, 2.2, .08), mD, bx - 1.6, y0 + 1.1, zB + .2);               // 尽头两扇门
       add(new aC(1.5, 2.2, .08), mD, bx + 1.6, y0 + 1.1, zB + .2);
+      // 室内精细化：地砖缝、踢脚线、两侧窗、顶灯、门牌，与原版米白+木色统一
+      let mTile = __im(0xbdb5a6), mBase = __im(0xa89a84), mGlass = __im(0x7fa9c4), mLight = __im(0xfff9e6), mSign = __im(0x4b6178);
+      for (let k = 1; k < 8; k++) add(new aC(W - .2, .015, .05), mTile, bx, y0 + .125, zB + L * k / 8);
+      add(new aC(W - .2, .015, .05), mTile, bx, y0 + .125, zF - L / 2);
+      add(new aC(.04, .16, L), mBase, x0 + .02, y0 + .2, zF - L / 2);
+      add(new aC(.04, .16, L), mBase, x1 - .02, y0 + .2, zF - L / 2);
+      for (let k = 0; k < 3; k++) {
+        let wz = zB + 2.2 + k * 3.6;
+        add(new aC(.08, 1.5, 1.9), mGlass, x0 + .02, y0 + 2.15, wz);
+        add(new aC(.08, 1.5, 1.9), mGlass, x1 - .02, y0 + 2.15, wz);
+        add(new aC(.10, .08, 2.0), mBase, x0 + .02, y0 + 1.38, wz);
+        add(new aC(.10, .08, 2.0), mBase, x1 - .02, y0 + 1.38, wz);
+        add(new aC(.10, 1.6, .08), mBase, x0 + .02, y0 + 2.15, wz - .98);
+        add(new aC(.10, 1.6, .08), mBase, x1 - .02, y0 + 2.15, wz - .98);
+        add(new aC(.10, 1.6, .08), mBase, x0 + .02, y0 + 2.15, wz + .98);
+        add(new aC(.10, 1.6, .08), mBase, x1 - .02, y0 + 2.15, wz + .98);
+        add(new aC(1.8, .10, .45), mLight, bx, y0 + H - .14, wz);
+      }
+      add(new aC(2.6, .42, .06), mSign, bx, y0 + H + .08, zF + .32);             // 门楣楼名牌
+      add(new aC(.10, .3, .06), __im(0xe8d9a0), bx - 1.6, y0 + 1.0, zB + .26);   // 尽头门把手
+      add(new aC(.10, .3, .06), __im(0xe8d9a0), bx + 1.6, y0 + 1.0, zB + .26);
       __halls.push({ x0: x0, x1: x1, zB: zB, zF: zF, dx0: x0 + 1.4, dx1: x1 - 1.4 });
     }
     if (__halls.length) {
@@ -5270,7 +5291,7 @@ function __crossFix() {
     m.position.set(163, yB(163, -178) + 0.045, -178);
     m.receiveShadow = true;
     XQ.add(m);
-  } catch (e) { __A._crossErr = String(e); }
+  } catch (e) { __A._crossErr = String(e); window.__crossErr = String(e); }
 }
 
 function __courtFix() {
@@ -5423,6 +5444,39 @@ function __mapFixProps() {
     __A._propsRemoved = removed;
   } catch (e) { __A._propsErr = String(e); }
 }
+function __crosswalks() {
+  if (window.__crosswalksDone) return; window.__crosswalksDone = true;
+  try {
+    const P = q => [q[0], -q[1] - 26.6667];
+    const maj = jM.filter(o => o.major).map(o => ({ w: o.w, pts: o.path.map(P) }));
+    const min = [];
+    for (let o of jM) if (!o.major) { let q = o.path.map(P); for (let i = 0; i < q.length - 1; i++) { let [x1,z1]=q[i],[x2,z2]=q[i+1], L=Math.hypot(x2-x1,z2-z1); for (let d=0; d<=L; d+=2) min.push([x1+(x2-x1)*d/Math.max(L,1), z1+(z2-z1)*d/Math.max(L,1)]); } }
+    const y0 = yB(0, 84), mW = __im(0xf2f4f2);
+    const add = (geo, x, y, z, ang) => { let m = new nQ(geo, mW); m.position.set(x, y, z); m.rotation.y = ang; XQ.add(m); };
+    const used = [];
+    for (let [px, pz] of min) {
+      let found = false;
+      for (let o of maj) {
+        if (found) break;
+        for (let i = 0; i < o.pts.length - 1; i++) {
+          let [x1,z1] = o.pts[i], [x2,z2] = o.pts[i+1];
+          let dx = x2-x1, dz = z2-z1, l2 = dx*dx+dz*dz; if (l2 < 1e-6) continue;
+          let t = ((px-x1)*dx+(pz-z1)*dz)/l2; if (t < .02 || t > .98) continue;
+          let qx = x1+t*dx, qz = z1+t*dz, d = Math.hypot(px-qx, pz-qz);
+          if (d > o.w / 2 + 4.0) continue;
+          let len = Math.sqrt(l2), nx = dz/len, nz = -dx/len, ang = Math.atan2(dx, dz);
+          if (used.some(u => u.i === i && Math.abs(u.t - t) * len < 7)) continue;
+          used.push({ i, t });
+          for (let b = -2; b <= 2; b++) {
+            add(new aC(o.w - 1.0, .008, .40), qx + dx / len * b * .85, y0 + .03, qz + dz / len * b * .85, ang);
+          }
+          found = true; break;
+        }
+      }
+    }
+    __A._crosswalks = used.length; window.__crossCount = used.length;
+  } catch (e) { __A._crossErr = String(e); window.__crossErr = String(e); }
+}
 function __preRender() {
   if (__A._lastCA === undefined) __A._lastCA = cA;
   if (cA !== __A._lastCA) {
@@ -5441,6 +5495,7 @@ function __preRender() {
     try { __crossFix(); } catch (e) {}
     try { __roadFix(); } catch (e) {}
     try { __roadNetFix(); } catch (e) {}
+    try { __crosswalks(); } catch (e) {}
 
   }
   try { __mapFixProps(); } catch (e) {}
