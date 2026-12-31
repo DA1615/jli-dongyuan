@@ -5628,7 +5628,7 @@ function __rebuildGround() {
     const mLawn = __im(0x82a963), mA = __im(0x6b7278), mE = __im(0xd2d6d2), mY = __im(0xe2c370), mW = __im(0xd6dad5);
     const add = (geo, mat, x, y, z, ang) => { let m = new nQ(geo, mat); m.position.set(x, y, z); m.rotation.y = ang || 0; root.add(m); return m; };
     let plane = new nQ(new aC(960, 0.02, 960), mLawn);
-    plane.position.set(0, yB(0, 84) + 0.040, 0); root.add(plane);   // 只盖贴地旧路，原版抬高铺装/台阶露出
+    plane.position.set(0, yB(0, 84) + 0.040, 0); root.add(plane);
     // 把原版浅色铺装/广场（被草坪埋掉的独立几何）抬到草坪之上
     let lifted = 0;
     for (let o of root.children) {
@@ -5663,7 +5663,6 @@ function __rebuildGround() {
     }
     for (let o of roads) for (let [x,z] of o.pts) {
       add(new hC(o.w/2 + 1.3, o.w/2 + 1.3, 0.016, 24), mA, x, y0 + 0.002, z);   // 加宽底圆盘，盖住旧路
-      add(new hC(o.w/2 + 0.35, o.w/2 + 0.35, 0.016, 24), mE, x, y0 + 0.006, z);
       add(new hC(o.w/2, o.w/2, 0.016, 24), mA, x, y0 + 0.010, z);
     }
     for (let i = 0; i < segs.length; i++) {
