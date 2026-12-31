@@ -5380,6 +5380,7 @@ function __bikeStep() {
   } catch (e) { __A._bikeErr = String(e); }
 }
 function __roadNetFix() {
+  if (window.__cleanRoadsOn) return;
   if (window.__roadNetDone) return; window.__roadNetDone = true;
   try {
     if (typeof jM === 'undefined' || !jM.length) return;
@@ -5445,6 +5446,7 @@ function __mapFixProps() {
   } catch (e) { __A._propsErr = String(e); }
 }
 function __crosswalks() {
+  if (window.__cleanRoadsOn) return;
   if (window.__crosswalksDone) return; window.__crosswalksDone = true;
   try {
     const P = q => [q[0], -q[1] - 26.6667];
@@ -5613,6 +5615,94 @@ function __avoidTrees() {
     window.__treeAvoidStats = { treeGroups: treeIdx.size, crownKill, removed, groupsTouched, applied: !!window.__treeAvoidApply };
   } catch (e) { window.__treeAvoidErr = String(e); }
 }
+
+window.__cleanRoadsOn = true;
+function __rebuildGround() {
+  if (window.__groundRebuilt) return; window.__groundRebuilt = true;
+  try {
+    let root = XQ; while (root.parent) root = root.parent;
+    // 保留原版天空/背景着色层；新地面整体抬高盖住旧路，但低于水面 0.1，水面自然露出
+    const P = q => [q[0], -q[1] - 26.6667];
+    const roads = jM.map(o => ({ w: o.w, major: o.major, pts: o.path.map(P) }));
+    const y0 = yB(0, 84) + 0.060;
+    const mLawn = __im(0x82a963), mA = __im(0x6b7278), mE = __im(0xd2d6d2), mY = __im(0xe2c370), mW = __im(0xd6dad5);
+    const add = (geo, mat, x, y, z, ang) => { let m = new nQ(geo, mat); m.position.set(x, y, z); m.rotation.y = ang || 0; root.add(m); return m; };
+    let plane = new nQ(new aC(960, 0.02, 960), mLawn);
+    plane.position.set(0, yB(0, 84) + 0.040, 0); root.add(plane);   // 只盖贴地旧路，原版抬高铺装/台阶露出
+    // 把原版浅色铺装/广场（被草坪埋掉的独立几何）抬到草坪之上
+    let lifted = 0;
+    for (let o of root.children) {
+      if (!o.isMesh || !o.geometry || !o.material || !o.material.color) continue;
+      let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      let sz = g.boundingBox.getSize(eB());
+      let sx = Math.abs(sz.x * o.scale.x), sy = Math.abs(sz.y * o.scale.y), szz = Math.abs(sz.z * o.scale.z);
+      if (sy > 0.8 || sx * szz < 30) continue;
+      let c = o.material.color, mn = Math.min(c.r, c.g, c.b);
+      if (c.g > c.r * 1.06 && c.g > c.b * 1.1) continue;        // 跳过绿色草坪/绿篱
+      if (mn < 0.30) continue;                                    // 跳过深色沥青/阴影面
+      let top = o.position.y + g.boundingBox.max.y * o.scale.y;
+      if (top < 0.045) { o.position.y += (0.056 - top); lifted++; }
+    }
+    window.__pavingLifted = lifted;
+    let segs = [];
+    for (let o of roads) for (let i = 0; i < o.pts.length - 1; i++) {
+      let [x1,z1]=o.pts[i], [x2,z2]=o.pts[i+1], dx=x2-x1, dz=z2-z1, len=Math.hypot(dx,dz);
+      if (len < 0.1) continue;
+      segs.push({x1,z1,x2,z2,dx,dz,len,w:o.w,major:o.major,ang:Math.atan2(dx,dz)});
+    }
+    function nearOther(x, z, selfIdx) {
+      let dmin = 1e9, bw = 0;
+      for (let i = 0; i < segs.length; i++) {
+        if (i === selfIdx) continue;
+        let g = segs[i], l2 = g.len*g.len;
+        let t = Math.max(0, Math.min(1, ((x-g.x1)*g.dx+(z-g.z1)*g.dz)/l2));
+        let d = Math.hypot(x-(g.x1+t*g.dx), z-(g.z1+t*g.dz));
+        if (d < dmin) { dmin = d; bw = g.w; }
+      }
+      return { d: dmin, w: bw };
+    }
+    for (let o of roads) for (let [x,z] of o.pts) {
+      add(new hC(o.w/2 + 1.3, o.w/2 + 1.3, 0.016, 24), mA, x, y0 + 0.002, z);   // 加宽底圆盘，盖住旧路
+      add(new hC(o.w/2 + 0.35, o.w/2 + 0.35, 0.016, 24), mE, x, y0 + 0.006, z);
+      add(new hC(o.w/2, o.w/2, 0.016, 24), mA, x, y0 + 0.010, z);
+    }
+    for (let i = 0; i < segs.length; i++) {
+      let g = segs[i], mx=(g.x1+g.x2)/2, mz=(g.z1+g.z2)/2;
+      add(new aC(g.w + 2.4, 0.016, g.len + 0.4), mA, mx, y0 + 0.002, mz, g.ang);   // 加宽底带，盖住旧路
+      add(new aC(g.w + 0.7, 0.016, g.len + 0.2), mE, mx, y0 + 0.006, mz, g.ang);
+      add(new aC(g.w, 0.016, g.len + 0.2), mA, mx, y0 + 0.010, mz, g.ang);
+    }
+    for (let i = 0; i < segs.length; i++) {
+      let g = segs[i], nx=g.dz/g.len, nz=-g.dx/g.len, side = g.w/2 - 0.45;
+      for (let t = 0.6; t < g.len - 0.6; t += 0.8) {
+        let x = g.x1 + g.dx*(t/g.len), z = g.z1 + g.dz*(t/g.len);
+        let no = nearOther(x, z, i); if (no.d < no.w/2 + 1.2) continue;
+        if (g.major) {
+          add(new aC(0.16, 0.008, 0.85), mE, x + nx*side, y0 + 0.020, z + nz*side, g.ang);
+          add(new aC(0.16, 0.008, 0.85), mE, x - nx*side, y0 + 0.020, z - nz*side, g.ang);
+        }
+      }
+      if (g.major) for (let t = 2; t < g.len - 2; t += 6) {
+        let x = g.x1 + g.dx*(t/g.len), z = g.z1 + g.dz*(t/g.len);
+        let no = nearOther(x, z, i); if (no.d < no.w/2 + 2.2) continue;
+        add(new aC(0.22, 0.008, 2.4), mY, x, y0 + 0.020, z, g.ang);
+      }
+    }
+    let zwDone = [];
+    for (let i = 0; i < segs.length; i++) {
+      let g = segs[i]; if (!g.major) continue;
+      for (let end of [0, 1]) {
+        let ex = end ? g.x2 : g.x1, ez = end ? g.z2 : g.z1;
+        let no = nearOther(ex, ez, i); if (no.d > no.w/2 + 2.5 || no.w < 6) continue;   // 只在主路相交的大路口画斑马线
+        let off = g.w/2 + 2.6, sx = ex + (end ? -g.dx/g.len : g.dx/g.len)*off, sz = ez + (end ? -g.dz/g.len : g.dz/g.len)*off;
+        if (zwDone.some(q => Math.hypot(q[0]-sx,q[1]-sz) < 5)) continue;
+        zwDone.push([sx,sz]);
+        for (let b = -2; b <= 2; b++) add(new aC(g.w - 0.9, 0.008, 0.34), mW, sx + g.dx/g.len*b*0.82, y0 + 0.022, sz + g.dz/g.len*b*0.82, g.ang);
+      }
+    }
+    window.__cleanStats = { segs: segs.length, crosswalks: zwDone.length };
+  } catch (e) { window.__cleanErr = String(e); }
+}
 function __preRender() {
   if (__A._lastCA === undefined) __A._lastCA = cA;
   if (cA !== __A._lastCA) {
@@ -5628,8 +5718,9 @@ function __preRender() {
     try { if (window.__applyHills) window.__applyHills(); } catch (e) {}
     try { __buildHalls(); } catch (e) {}
     try { __courtFix(); } catch (e) {}
-    try { __crossFix(); } catch (e) {}
-    try { __roadFix(); } catch (e) {}
+    try { if (!window.__cleanRoadsOn) __crossFix(); } catch (e) {}
+    try { __rebuildGround(); } catch (e) {}
+    try { if (!window.__cleanRoadsOn) __roadFix(); } catch (e) {}
     try { __roadNetFix(); } catch (e) {}
     try { __crosswalks(); } catch (e) {}
     try { __avoidTrees(); } catch (e) {}
