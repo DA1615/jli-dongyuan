@@ -113,6 +113,14 @@
     font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; text-align:center}
   .cd-roomitem:hover{background:rgba(255,224,163,.24); border-color:#ffe0a3}
   .cd-roomitem small{display:block; font-size:11px; color:#9cc0be; font-weight:400; margin-top:3px}
+  /* 横屏：官方地图弹窗避开顶部标题与底部控制栏，缩短长标题防重叠 */
+  @media (orientation: landscape) and (max-height:460px){
+    #cd-offMapModal .om-bar{padding:4px 10px; gap:6px; background:rgba(0,0,0,.78)}
+    #cd-offMapModal .om-bar span{font-size:11px; max-width:46vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    #cd-offMapModal .om-bar button{font-size:11px; padding:3px 8px}
+    #cd-offMapWrap{top:30px; bottom:76px}
+    #cd-roomCard{max-height:74vh; padding:12px 16px}
+  }
   `;
   const st = document.createElement('style');
   st.textContent = css;
@@ -415,10 +423,11 @@
   let scale = 1, tx = 0, ty = 0;
   function applyOm() { omImg.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
   function fitOm() {
-    const w = window.innerWidth, h = window.innerHeight - 110;
+    const landShort = window.innerHeight <= 460 && window.innerWidth > window.innerHeight;
+    const w = window.innerWidth, h = window.innerHeight - (landShort ? 148 : 110);
     const iw = omImg.naturalWidth || 2200, ih = omImg.naturalHeight || 1690;
     scale = Math.min(w / iw, h / ih) * 0.96;
-    const ox = (w - iw * scale) / 2, oy = 50 + (h - ih * scale) / 2;
+    const ox = (w - iw * scale) / 2, oy = (landShort ? 6 : 50) + (h - ih * scale) / 2;
     omImg.style.left = '0px'; omImg.style.top = '0px';
     tx = ox; ty = oy; applyOm();
   }
