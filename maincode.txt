@@ -5627,8 +5627,31 @@ function __rebuildGround() {
     const y0 = yB(0, 84) + 0.060;
     const mLawn = __im(0x82a963), mA = __im(0x6b7278), mE = __im(0xd2d6d2), mY = __im(0xe2c370), mW = __im(0xd6dad5);
     const add = (geo, mat, x, y, z, ang) => { let m = new nQ(geo, mat); m.position.set(x, y, z); m.rotation.y = ang || 0; root.add(m); return m; };
-    let plane = new nQ(new aC(960, 0.02, 960), mLawn);
-    plane.position.set(0, yB(0, 84) + 0.040, 0); root.add(plane);
+    try {
+      let cvs = document.createElement('canvas'); cvs.width = 1024; cvs.height = 1024;
+      let cx = cvs.getContext('2d');
+      cx.drawImage(tM, 0, 0, tM.width, tM.height, 0, 0, 1024, 1024);
+      let img = cx.getImageData(0, 0, 1024, 1024), dd = img.data, grass = 0;
+      for (let py = 0; py < 1024; py++) for (let px = 0; px < 1024; px++) {
+        let k = (py * 1024 + px) * 4;
+        let R = dd[k], G = dd[k+1], B = dd[k+2];
+        let gr = (G > R * 1.1 && G > B * 1.3);
+        if (gr) grass++;
+        dd[k] = 0x82; dd[k+1] = 0xa9; dd[k+2] = 0x63; dd[k+3] = gr ? 255 : 0;
+      }
+      cx.putImageData(img, 0, 0);
+      let ref = null;
+      root.traverse(o => { if (!ref && o.material && o.material.map && o.material.map.isCanvasTexture) ref = o.material.map.constructor; });
+      let tex = ref ? new ref(cvs) : null;
+      if (tex) {
+        tex.flipY = false;
+        let mat = new mQ({ map: tex, transparent: true, alphaTest: 0.5 });
+        mat.fog = false;
+        let plane = new nQ(new aC(853.3333, 0.02, 853.3333), mat);
+        plane.position.set(-63.3333, yB(0, 84) + 0.040, -13.3333); root.add(plane);   // 与 tM 全幅严格对齐（世界 -490..363）
+        window.__grassMask = 'ok ' + (grass / 1048576 * 100).toFixed(1) + '%';
+      } else window.__grassMask = 'no-tex-ref';
+    } catch (e) { window.__grassMask = 'err:' + e; }
     // 把原版浅色铺装/广场（被草坪埋掉的独立几何）抬到草坪之上
     let lifted = 0;
     for (let o of root.children) {
@@ -6810,6 +6833,15 @@ window.__C.api.greenInstGroups = function () {
     if (green > n*0.05 || orange > n*0.05) out.push({i,count:o.count,green,orange,n});
   }
   return out;
+};
+
+window.__C.api.tMprobe = function (x, z) {
+  try {
+    let c = tM.getContext('2d');
+    let px = Math.round((x + 490) / 853.3333 * tM.width), py = Math.round((413.3333 - z) / 853.3333 * tM.height);
+    let d = c.getImageData(px, py, 1, 1).data;
+    return { px, py, W: tM.width, H: tM.height, rgba: [d[0], d[1], d[2], d[3]] };
+  } catch (e) { return { err: String(e) }; }
 };
 
 
