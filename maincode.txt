@@ -6977,6 +6977,49 @@ window.__C.api.deepCheck3 = function () {
   return out;
 };
 
+try {
+  window.__C.api.findRing = function (X0, X1, Z0, Z1) {
+    try {
+      let src = tM.image || tM, cv = src;
+      if (!cv.getContext) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); cv = c; }
+      const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
+      const px = x => Math.round((x + 490) / 853.3333 * W), py = z => Math.round((413.3333 - z) / 853.3333 * H);
+      const x0 = px(X0), y1 = py(Z0), x1 = px(X1), y0 = py(Z1);
+      const img = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data, w = x1 - x0, h = y1 - y0;
+      const cls = (x, z) => { const i = Math.round((x + 490) / 853.3333 * W) - x0, j = Math.round((413.3333 - z) / 853.3333 * H) - y0; if (i < 0 || j < 0 || i >= w || j >= h) return 0; const k = (j * w + i) * 4, r = img[k], g = img[k + 1], b = img[k + 2];
+        if (g > r * 1.08 && g > b * 1.25) return 2;
+        if (Math.max(r, g, b) - Math.min(r, g, b) < 28 && r < 170) return 1;
+        if (b > r * 1.12 && b >= g) return 3;
+        return 0; };
+      let best = [], n2 = 0;
+      for (let cx = X0; cx <= X1; cx += 1) for (let cz = Z0; cz <= Z1; cz += 1) {
+        if (cls(cx, cz) !== 2) continue; n2++;
+        for (let R = 6; R <= 32; R += 1) { let hit = 0; const N = 48;
+          for (let a = 0; a < N; a++) { const t = a / N * Math.PI * 2; if (cls(cx + R * Math.cos(t), cz + R * Math.sin(t)) === 1) hit++; }
+          if (hit >= N * 0.75) best.push([cx, cz, R, hit]); }
+      }
+      best.sort((a, b) => b[3] - a[3] || b[2] - a[2]);
+      return { n: best.length, grassCenters: n2, top: best.slice(0, 12) };
+    } catch (e) { return { err: String(e) }; }
+  };
+} catch (e) { window.__findRingErr = String(e); }
+
+// —— 南区环岛盖片（圆心/半径由 tM 像素扫描得出：50,-217 R18.5）——
+try {
+  (function () {
+    if (window.__islandPatched) return; window.__islandPatched = true;
+    let base = null; XQ.traverse(o => { if (!base && o.isMesh && o.material && o.material.color) base = o.material; });
+    const Mk = (hex) => { const m = base.clone(); m.color.setHex(hex); m.map = null; return m; };
+    const mA2 = Mk(0x6b7278), mE2 = Mk(0xd2d6d2), mC2 = Mk(0x5a6066), mG2 = Mk(0x82a963);
+    const cx = 50, cz = -217, R = 18.5, y0 = (typeof yB === 'function') ? yB(cx, cz) + 0.05 : 0.05;
+    const parts = [[R + 0.8, mA2, 0.00], [R, mE2, 0.012], [R - 0.3, mA2, 0.022], [R - 0.5, mC2, 0.030], [R - 3.4, mG2, 0.040]];
+    for (const [r, mat, dy] of parts) {
+      const m = new nQ(new hC(r, r, 0.02, 48), mat); m.position.set(cx, y0 + dy, cz); XQ.add(m);
+    }
+    window.__islandPatchInfo = { cx, cz, R };
+  })();
+} catch (e) { window.__islandPatchErr = String(e); }
+
 
 window.__cdSanitize = function () {
   try {
