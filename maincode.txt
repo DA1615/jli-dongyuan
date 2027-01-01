@@ -5575,7 +5575,7 @@ function __avoidTrees() {
         let x=M.elements[12], y=M.elements[13], z=M.elements[14];
         if (y < 0.3 || y > 16) continue;
         let r = roadDist(x, z);
-        if (r.d < r.w / 2 + 2.6) { killPts.push([x,z]); killGrid.add(gkey(x,z)); crownKill++; }
+        if (r.d < r.w / 2 + 2.9) { killPts.push([x,z]); killGrid.add(gkey(x,z)); crownKill++; }
       }
     }
     // 3) 在所有树相关组（含树干色）中，删掉压路/穿楼或与上述树冠同位的实例
@@ -5591,7 +5591,7 @@ function __avoidTrees() {
         let hit = false;
         if (isTreeGroup) {
           let r = roadDist(x, z);
-          hit = r.d < r.w / 2 + 2.6;
+          hit = r.d < r.w / 2 + 2.9;
         }
         if (!hit) {
           let gx=Math.floor(x/3), gz=Math.floor(z/3);
