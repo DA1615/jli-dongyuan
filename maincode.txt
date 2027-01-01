@@ -5568,6 +5568,12 @@ function __avoidTrees() {
     // 2) 收集树冠中压路/穿楼的实例位置
     let killPts = [], killGrid = new Set(), crownKill = 0;
     const gkey = (x,z) => Math.floor(x/3)+','+Math.floor(z/3);
+    // 环岛环道不在 jM 路网里，roadDist 管不到：南区环岛 (50,-217) 环道 15.0~19.4m、菜鸟驿站环岛 (163,-178) 环道 4.6~14.65m
+    function onRingRoad(x, z) {
+      let d1 = Math.hypot(x - 50, z + 217); if (d1 > 15.0 && d1 < 19.4) return true;
+      let d2 = Math.hypot(x - 163, z + 178); if (d2 > 4.6 && d2 < 14.65) return true;
+      return false;
+    }
     for (let i of treeIdx) {
       let o = arr[i];
       for (let k = 0; k < o.count; k++) {
@@ -5575,7 +5581,7 @@ function __avoidTrees() {
         let x=M.elements[12], y=M.elements[13], z=M.elements[14];
         if (y < 0.3 || y > 16) continue;
         let r = roadDist(x, z);
-        if (r.d < r.w / 2 + 2.9) { killPts.push([x,z]); killGrid.add(gkey(x,z)); crownKill++; }
+        if (r.d < r.w / 2 + 2.9 || onRingRoad(x, z)) { killPts.push([x,z]); killGrid.add(gkey(x,z)); crownKill++; }
       }
     }
     // 3) 在所有树相关组（含树干色）中，删掉压路/穿楼或与上述树冠同位的实例
@@ -5591,7 +5597,7 @@ function __avoidTrees() {
         let hit = false;
         if (isTreeGroup) {
           let r = roadDist(x, z);
-          hit = r.d < r.w / 2 + 2.9;
+          hit = r.d < r.w / 2 + 2.9 || onRingRoad(x, z);
         }
         if (!hit) {
           let gx=Math.floor(x/3), gz=Math.floor(z/3);
@@ -6589,8 +6595,9 @@ window.__C.api.deepAudit = function () {
     for (let i = 0; i < hB.length; i++) {
       try {
         fB(i, 1, true);
-        let p = aA.root.position, gy = yB(p.x, p.z);
-        if (Math.abs(p.y - gy) > 0.3 || ZE(p.x, p.z)) out.landmarkBad.push({ i, name: hB[i][0], x: +p.x.toFixed(1), z: +p.z.toFixed(1), dy: +(p.y - gy).toFixed(2), blocked: ZE(p.x, p.z) });
+        // fB 只改 lA/HA，aA.root.position 要下一帧才同步 → 直接读 lA/HA；ZE 返回 true=可站立，false=被挡
+        let px = lA, pz = HA;
+        if (!ZE(px, pz)) out.landmarkBad.push({ i, name: hB[i][0], x: +px.toFixed(1), z: +pz.toFixed(1), blocked: true });
       } catch (e) { out.landmarkBad.push({ i, err: String(e) }); }
     }
     for (let i = 0; i < dk.length; i++) for (let j = i + 1; j < dk.length; j++) {
