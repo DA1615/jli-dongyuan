@@ -5624,7 +5624,7 @@ function __rebuildGround() {
     // 保留原版天空/背景着色层；新地面整体抬高盖住旧路，但低于水面 0.1，水面自然露出
     const P = q => [q[0], -q[1] - 26.6667];
     const roads = jM.map(o => ({ w: o.w, major: o.major, pts: o.path.map(P) }));
-    const y0 = yB(0, 84) + 0.060;
+    const y0 = yB(0, 84) + 0.035;
     const mLawn = __im(0x82a963), mA = __im(0x6b7278), mE = __im(0xd2d6d2), mY = __im(0xe2c370), mW = __im(0xd6dad5);
     const add = (geo, mat, x, y, z, ang) => { let m = new nQ(geo, mat); m.position.set(x, y, z); m.rotation.y = ang || 0; root.add(m); return m; };
     try {
@@ -5762,6 +5762,16 @@ function __rebuildGround() {
         linkN++;
       }
     }
+    let turnN = 0;
+    for (let a = 0; a < deadEnds.length; a++) {
+      if (usedD[a]) continue;
+      let [tx, tz] = deadEnds[a];
+      add(new hC(5.4, 5.4, 0.016, 24), mA, tx, y0 + 0.002, tz);   // 尽端回车场：底
+      add(new hC(5.1, 5.1, 0.016, 24), mE, tx, y0 + 0.007, tz);   // 细路缘环
+      add(new hC(4.86, 4.86, 0.016, 24), mA, tx, y0 + 0.010, tz); // 沥青面
+      turnN++;
+    }
+    window.__turnarounds = turnN;
     window.__deadLinks = linkN;
     window.__cleanStats = { segs: segs.length, crosswalks: zwDone.length, deadLinks: linkN };
   } catch (e) { window.__cleanErr = String(e); }
