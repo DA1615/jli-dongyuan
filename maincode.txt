@@ -5268,6 +5268,7 @@ function __drawTennisBlock(cv) {
   }
 }
 function __crossFix() {
+  return; // 该“环岛贴片”是按翻转坐标误扫出来的（(163,-178) 原地是草地），已停用
   if (window.__crossDone) return; window.__crossDone = true;
   try {
     let cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
@@ -5387,7 +5388,7 @@ function __roadNetFix() {
     const y0 = yB(0, 84);
     const mA = __im(0x6b7278), mE = __im(0xd2d6d2), mY = __im(0xe2c370), mC = __im(0x5a6066), mN = __im(0xd4c9b7);
     const add = (geo, mat, x, y, z, ang) => { let m = new nQ(geo, mat); m.position.set(x, y, z); m.rotation.y = ang || 0; XQ.add(m); };
-    const P = (q) => [q[0], -q[1] - 26.6667];
+    const P = q => q;   // 修正：同上
     for (let o of jM) {
       let pts = o.path.map(P), w = o.w + (o.major ? 0.6 : 0.3);
       let yy = o.major ? 0.012 : 0.008;
@@ -5415,7 +5416,7 @@ function __mapFixProps() {
   if (window.__propsRuns > 4) return;
   window.__propsRuns = (window.__propsRuns || 0) + 1;
   try {
-    const P = q => [q[0], -q[1] - 26.6667];
+    const P = q => q;   // 修正：jM 路径本来就是世界坐标（原版 QQ.translate(490,440) 直接按同坐标绘制）
     const roads = jM.filter(o => o.major).map(o => ({ w: o.w, pts: o.path.map(P) }));
     function distRoad(x, z) {
       let best = 1e9, bw = 0;
@@ -5449,7 +5450,7 @@ function __crosswalks() {
   if (window.__cleanRoadsOn) return;
   if (window.__crosswalksDone) return; window.__crosswalksDone = true;
   try {
-    const P = q => [q[0], -q[1] - 26.6667];
+    const P = q => q;   // 修正：jM 路径本来就是世界坐标（原版 QQ.translate(490,440) 直接按同坐标绘制）
     const maj = jM.filter(o => o.major).map(o => ({ w: o.w, pts: o.path.map(P) }));
     const min = [];
     for (let o of jM) if (!o.major) { let q = o.path.map(P); for (let i = 0; i < q.length - 1; i++) { let [x1,z1]=q[i],[x2,z2]=q[i+1], L=Math.hypot(x2-x1,z2-z1); for (let d=0; d<=L; d+=2) min.push([x1+(x2-x1)*d/Math.max(L,1), z1+(z2-z1)*d/Math.max(L,1)]); } }
@@ -5482,7 +5483,7 @@ function __crosswalks() {
 function __carveTrees() {
   if (window.__carveDone) return; window.__carveDone = true;
   try {
-    const P = q => [q[0], -q[1] - 26.6667];
+    const P = q => q;   // 修正：jM 路径本来就是世界坐标（原版 QQ.translate(490,440) 直接按同坐标绘制）
     const maj = jM.filter(o => o.major).map(o => ({ w: o.w, pts: o.path.map(P) }));
     function nearRoad(x, z) {
       let best = 1e9, bw = 0;
@@ -5536,7 +5537,7 @@ window.__treeAvoidApply = true;
 function __avoidTrees() {
   if (window.__treeAvoidDone) return; window.__treeAvoidDone = true;
   try {
-    const P = q => [q[0], -q[1] - 26.6667];
+    const P = q => q;   // 修正：jM 路径本来就是世界坐标（原版 QQ.translate(490,440) 直接按同坐标绘制）
     const maj = jM.map(o => ({ w: o.w, pts: o.path.map(P) }));
     function roadDist(x, z) {
       let best = 1e9, bw = 0;
@@ -5558,7 +5559,7 @@ function __avoidTrees() {
         c.getContext('2d').drawImage(tM.image || tM, 0, 0, RM, RM);
         roadMask = c.getContext('2d').getImageData(0, 0, RM, RM).data;
       }
-      let px = Math.round((x + 490) / 853.3333 * RM), py = Math.round((413.3333 - z) / 853.3333 * RM);
+      let px = Math.round((x + 490) / 853.3333 * RM), py = Math.round((z + 440) / 853.3333 * RM);
       if (px < 0 || py < 0 || px >= RM || py >= RM) return false;
       let k = (py * RM + px) * 4, r = roadMask[k], g = roadMask[k+1], b = roadMask[k+2];
       return r > 88 && r < 168 && Math.max(r,g,b) - Math.min(r,g,b) < 30;
@@ -5581,12 +5582,8 @@ function __avoidTrees() {
     // 2) 收集树冠中压路/穿楼的实例位置
     let killPts = [], killGrid = new Set(), crownKill = 0;
     const gkey = (x,z) => Math.floor(x/3)+','+Math.floor(z/3);
-    // 环岛环道不在 jM 路网里，roadDist 管不到：南区环岛 (50,-217) 环道 15.0~19.4m、菜鸟驿站环岛 (163,-178) 环道 4.6~14.65m
-    function onRingRoad(x, z) {
-      let d1 = Math.hypot(x - 50, z + 217); if (d1 > 15.0 && d1 < 19.4) return true;
-      let d2 = Math.hypot(x - 163, z + 178); if (d2 > 4.6 && d2 < 14.65) return true;
-      return false;
-    }
+    // 之前的“环岛”判定是用翻转的坐标扫出来的假环岛，已撤回（世界坐标就是 jM 原坐标）
+    function onRingRoad(x, z) { return false; }
     for (let i of treeIdx) {
       let o = arr[i];
       for (let k = 0; k < o.count; k++) {
@@ -5643,7 +5640,7 @@ function __rebuildGround() {
   try {
     let root = XQ; while (root.parent) root = root.parent;
     // 保留原版天空/背景着色层；新地面整体抬高盖住旧路，但低于水面 0.1，水面自然露出
-    const P = q => [q[0], -q[1] - 26.6667];
+    const P = q => q;   // 修正：jM 路径本来就是世界坐标（原版 QQ.translate(490,440) 直接按同坐标绘制）
     const roads = jM.map(o => ({ w: o.w, major: o.major, pts: o.path.map(P) }));
     const y0 = yB(0, 84) + 0.035;
     const mLawn = __im(0x82a963), mA = __im(0x6b7278), mE = __im(0xd2d6d2), mY = __im(0xe2c370), mW = __im(0xd6dad5);
@@ -6555,7 +6552,7 @@ window.__C.api.roadNetInfo = function () {
 
 window.__C.api.mapAudit = function () {
   try {
-    const P = q => [q[0], -q[1] - 26.6667];
+    const P = q => q;   // 修正：jM 路径本来就是世界坐标（原版 QQ.translate(490,440) 直接按同坐标绘制）
     const roads = jM.map(o => ({ w: o.w, major: o.major, pts: o.path.map(P) }));
     function distRoad(x, z, majorOnly) {
       let best = 1e9, bw = 0;
@@ -6927,7 +6924,7 @@ window.__C.api.greenInstGroups = function () {
 window.__C.api.tMprobe = function (x, z) {
   try {
     let c = tM.getContext('2d');
-    let px = Math.round((x + 490) / 853.3333 * tM.width), py = Math.round((413.3333 - z) / 853.3333 * tM.height);
+    let px = Math.round((x + 490) / 853.3333 * tM.width), py = Math.round((z + 440) / 853.3333 * tM.height);
     let d = c.getImageData(px, py, 1, 1).data;
     return { px, py, W: tM.width, H: tM.height, rgba: [d[0], d[1], d[2], d[3]] };
   } catch (e) { return { err: String(e) }; }
@@ -6936,7 +6933,7 @@ window.__C.api.tMprobe = function (x, z) {
 window.__C.api.deepCheck2 = function () {
   let out = { roadInBld: [], treeOnZebra: [], trunkOnRoad: 0, border: [] };
   try {
-    const P = q => [q[0], -q[1] - 26.6667];
+    const P = q => q;   // 修正：jM 路径本来就是世界坐标（原版 QQ.translate(490,440) 直接按同坐标绘制）
     const roads = jM.map(o => ({ w: o.w, major: o.major, pts: o.path.map(P) }));
     // A) 道路穿楼
     for (let b of dk) {
@@ -6980,12 +6977,12 @@ window.__C.api.deepCheck3 = function () {
   try {
     let c2 = tM.getContext('2d');
     function waterAt(x, z) {
-      let px = Math.round((x + 490) / 853.3333 * tM.width), py = Math.round((413.3333 - z) / 853.3333 * tM.height);
+      let px = Math.round((x + 490) / 853.3333 * tM.width), py = Math.round((z + 440) / 853.3333 * tM.height);
       if (px < 0 || py < 0 || px >= tM.width || py >= tM.height) return false;
       let d = c2.getImageData(px, py, 1, 1).data;
       return (d[2] > d[0] * 1.12 && d[2] > d[1] * 1.05);
     }
-    const P = q => [q[0], -q[1] - 26.6667];
+    const P = q => q;   // 修正：jM 路径本来就是世界坐标（原版 QQ.translate(490,440) 直接按同坐标绘制）
     let root = XQ; while (root.parent) root = root.parent;
     // 用我们铺的路（48 段）检查
     let segs = (window.__cleanSegs || []);
@@ -7004,10 +7001,10 @@ try {
       let src = tM.image || tM, cv = src;
       if (!cv.getContext) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); cv = c; }
       const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
-      const px = x => Math.round((x + 490) / 853.3333 * W), py = z => Math.round((413.3333 - z) / 853.3333 * H);
+      const px = x => Math.round((x + 490) / 853.3333 * W), py = z => Math.round((z + 440) / 853.3333 * H);
       const x0 = px(X0), y1 = py(Z0), x1 = px(X1), y0 = py(Z1);
       const img = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data, w = x1 - x0, h = y1 - y0;
-      const cls = (x, z) => { const i = Math.round((x + 490) / 853.3333 * W) - x0, j = Math.round((413.3333 - z) / 853.3333 * H) - y0; if (i < 0 || j < 0 || i >= w || j >= h) return 0; const k = (j * w + i) * 4, r = img[k], g = img[k + 1], b = img[k + 2];
+      const cls = (x, z) => { const i = Math.round((x + 490) / 853.3333 * W) - x0, j = Math.round((z + 440) / 853.3333 * H) - y0; if (i < 0 || j < 0 || i >= w || j >= h) return 0; const k = (j * w + i) * 4, r = img[k], g = img[k + 1], b = img[k + 2];
         if (g > r * 1.08 && g > b * 1.25) return 2;
         if (Math.max(r, g, b) - Math.min(r, g, b) < 28 && r < 170) return 1;
         if (b > r * 1.12 && b >= g) return 3;
@@ -7028,6 +7025,7 @@ try {
 // —— 南区环岛盖片（圆心/半径由 tM 像素扫描得出：50,-217 R18.5）——
 try {
   (function () {
+    return; // 南区假冒环岛盖片：圆心是用翻转坐标误扫出来的，已停用
     if (window.__islandPatched) return; window.__islandPatched = true;
     let base = null; XQ.traverse(o => { if (!base && o.isMesh && o.material && o.material.color) base = o.material; });
     const Mk = (hex) => { const m = base.clone(); m.color.setHex(hex); m.map = null; return m; };
