@@ -5760,6 +5760,22 @@ function __rebuildGround() {
         add(new hC(1.7, 1.7, 0.016, 20), mA, x1, y0 + 0.010, z1);
         add(new hC(1.7, 1.7, 0.016, 20), mA, x2, y0 + 0.010, z2);
         linkN++;
+      } else {
+        // 没配到断头：找最近路段上的最近点，22 米内就直接接过去（避免半圆封死留缺口）
+        let [x1,z1] = deadEnds[a], bd = 22, bx = 0, bz = 0;
+        for (let g of segs) {
+          let l2 = g.len*g.len;
+          let t = Math.max(0, Math.min(1, ((x1-g.x1)*g.dx+(z1-g.z1)*g.dz)/l2));
+          let px = g.x1 + t*g.dx, pz = g.z1 + t*g.dz, d = Math.hypot(x1-px, z1-pz);
+          if (d > 0.5 && d < bd) { bd = d; bx = px; bz = pz; }
+        }
+        if (bd < 22) {
+          usedD[a] = 1;
+          let dx = bx-x1, dz = bz-z1, ln = Math.hypot(dx,dz), ang = Math.atan2(dx,dz);
+          add(new aC(3.4, 0.016, ln + 1.4), mA, (x1+bx)/2, y0 + 0.010, (z1+bz)/2, ang);
+          add(new hC(1.7, 1.7, 0.016, 20), mA, x1, y0 + 0.010, z1);
+          linkN++;
+        }
       }
     }
     let turnN = 0;
