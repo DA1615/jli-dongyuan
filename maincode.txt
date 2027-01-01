@@ -4888,9 +4888,10 @@ function __campusDecor() {
       g.add(r1);
       let base = new nQ(new aC(6.2, 0.24, 1.9), mStone2); base.position.set(0, 0.12, 0); g.add(base);
       try {
-        let lb = HE(g, '志存高远  责任为先', 5.0, 1.15, 0, 0.78, 0.72, '#b52b22', '', 0, 'SimSun');
+        // 字要贴在石面外侧：石体厚度 ±0.81（见上），原先 z=0.72/0.75 埋在石头里面 → 看不见字
+        let lb = HE(g, '志存高远  责任为先', 5.0, 1.15, 0, 0.78, 0.87, '#b52b22', '', 0, 'SimSun');
         if (lb && lb.material) lb.material.fog = false;
-        let sub = HE(g, '江西理工大学校训', 2.6, 0.45, 0, 0.2, 0.75, '#4a3b30', '', 0, 'Microsoft YaHei');
+        let sub = HE(g, '江西理工大学校训', 2.6, 0.45, 0, 0.2, 0.87, '#4a3b30', '', 0, 'Microsoft YaHei');
         if (sub && sub.material) sub.material.fog = false;
       } catch (e) {}
     }
