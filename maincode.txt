@@ -5380,7 +5380,7 @@ function __bikeStep() {
   } catch (e) { __A._bikeErr = String(e); }
 }
 function __roadNetFix() {
-  if (window.__cleanRoadsOn) return;
+  return; // 关闭旧的重铺路网，避免和原版地面双层叠加
   if (window.__roadNetDone) return; window.__roadNetDone = true;
   try {
     if (typeof jM === 'undefined' || !jM.length) return;
@@ -5616,8 +5616,9 @@ function __avoidTrees() {
   } catch (e) { window.__treeAvoidErr = String(e); }
 }
 
-window.__cleanRoadsOn = true;
+window.__cleanRoadsOn = false;
 function __rebuildGround() {
+  if (!window.__cleanRoadsOn) return;
   if (window.__groundRebuilt) return; window.__groundRebuilt = true;
   try {
     let root = XQ; while (root.parent) root = root.parent;
