@@ -5548,8 +5548,21 @@ function __avoidTrees() {
       }
       return { d: best, w: bw };
     }
-    const bld = dk.filter(b => b.w > 4 && b.d > 4 && b.w < 220 && b.d < 220).map(b => ({x:b.x,z:b.z,hw:b.w/2+2.0,hd:b.d/2+2.0}));
+    const bld = dk.filter(b => b.w > 2 && b.d > 2).map(b => ({x:b.x,z:b.z,hw:b.w/2+2.5,hd:b.d/2+2.5}));
     function inBld(x, z) { for (let b of bld) if (Math.abs(x-b.x)<b.hw && Math.abs(z-b.z)<b.hd) return true; return false; }
+    // 按原版地面贴图判沥青路面（现在显示的就是原版地面，树要以它为准避让）
+    let roadMask = null; const RM = 1024;
+    function roadPixel(x, z) {
+      if (!roadMask) {
+        let c = document.createElement('canvas'); c.width = c.height = RM;
+        c.getContext('2d').drawImage(tM.image || tM, 0, 0, RM, RM);
+        roadMask = c.getContext('2d').getImageData(0, 0, RM, RM).data;
+      }
+      let px = Math.round((x + 490) / 853.3333 * RM), py = Math.round((413.3333 - z) / 853.3333 * RM);
+      if (px < 0 || py < 0 || px >= RM || py >= RM) return false;
+      let k = (py * RM + px) * 4, r = roadMask[k], g = roadMask[k+1], b = roadMask[k+2];
+      return r > 88 && r < 168 && Math.max(r,g,b) - Math.min(r,g,b) < 30;
+    }
     let root = XQ; while (root.parent) root = root.parent;
     let arr = root.children.filter(o => o.isInstancedMesh);
     let M = new (root.matrixWorld.constructor)();
@@ -5581,7 +5594,7 @@ function __avoidTrees() {
         let x=M.elements[12], y=M.elements[13], z=M.elements[14];
         if (y < 0.3 || y > 16) continue;
         let r = roadDist(x, z);
-        if (r.d < r.w / 2 + 2.9 || onRingRoad(x, z)) { killPts.push([x,z]); killGrid.add(gkey(x,z)); crownKill++; }
+        if (!inBld(x, z) && (r.d < r.w / 2 + 2.9 || onRingRoad(x, z) || roadPixel(x, z))) { killPts.push([x,z]); killGrid.add(gkey(x,z)); crownKill++; }
       }
     }
     // 3) 在所有树相关组（含树干色）中，删掉压路/穿楼或与上述树冠同位的实例
@@ -5594,10 +5607,11 @@ function __avoidTrees() {
         o.getMatrixAt(k, M);
         let x=M.elements[12], y=M.elements[13], z=M.elements[14];
         if (y < 0.2 || y > 16) continue;
+        if (inBld(x, z)) continue;      // 建筑体内/外墙实例一律保护
         let hit = false;
         if (isTreeGroup) {
           let r = roadDist(x, z);
-          hit = r.d < r.w / 2 + 2.9 || onRingRoad(x, z);
+          hit = !inBld(x, z) && (r.d < r.w / 2 + 2.9 || onRingRoad(x, z) || roadPixel(x, z));
         }
         if (!hit) {
           let gx=Math.floor(x/3), gz=Math.floor(z/3);
